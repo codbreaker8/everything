@@ -1,0 +1,3496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXORA — JEE Command Centre</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+    svg: { fontCache: 'global' },
+    startup: { typeset: false }
+  };
+</script>
+<script async id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: #060a14; color: #e9eefb;
+  min-height: 100vh; overflow-x: hidden;
+}
+button { font-family: inherit; cursor: pointer; }
+input, textarea { font-family: inherit; }
+
+#bgAura {
+  position: fixed; inset: -30%; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(56,189,248,.30), transparent 42%),
+    radial-gradient(circle at 85% 12%, rgba(168,85,247,.28), transparent 42%),
+    radial-gradient(circle at 50% 90%, rgba(34,197,94,.20), transparent 44%),
+    radial-gradient(circle at 92% 75%, rgba(244,114,182,.18), transparent 40%);
+  filter: blur(60px);
+  animation: auraSpin 30s linear infinite;
+}
+@keyframes auraSpin {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.15); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+#dashboardView, #analyticsView { position: relative; z-index: 1; display: none; min-height: 100vh; }
+#dashboardView { display: block; }
+
+.dash-wrap { max-width: 1320px; margin: 0 auto; padding: 24px 26px 70px; }
+.dash-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 18px; flex-wrap: wrap; padding-bottom: 22px;
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand-logo {
+  width: 54px; height: 54px; display: grid; place-items: center;
+  border-radius: 16px; font-size: 24px; color: #fff;
+  background: linear-gradient(135deg,#38bdf8,#a855f7 55%,#f472b6);
+  box-shadow: 0 10px 34px rgba(88,130,255,.42);
+}
+.brand h1 {
+  margin: 0; font-size: 24px; letter-spacing: 3px; font-weight: 900;
+  background: linear-gradient(90deg,#fff,#a5c8ff 60%,#d8b4fe);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.brand p { margin: 3px 0 0; font-size: 11.5px; color: #8ea0c4; letter-spacing: .4px; }
+
+.head-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ghost-btn {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.14);
+  color: #dce6ff;
+  padding: 10px 16px; border-radius: 12px;
+  font-size: 12.5px; font-weight: 600;
+  backdrop-filter: blur(10px);
+  transition: transform .18s ease, background .18s ease, border-color .18s ease;
+}
+.ghost-btn:hover { background: rgba(255,255,255,0.12); transform: translateY(-2px); border-color: rgba(140,180,255,.45); }
+
+.hero {
+  margin: 8px 0 26px; padding: 28px 30px 26px; border-radius: 22px;
+  background: linear-gradient(135deg, rgba(56,189,248,0.13), rgba(168,85,247,0.13));
+  border: 1px solid rgba(255,255,255,0.11);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+.hero h2 { margin: 0 0 8px; font-size: 28px; font-weight: 800; letter-spacing: -.6px; }
+.hero h2 span {
+  background: linear-gradient(90deg,#67e8f9,#c084fc);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hero p { margin: 0; color: #a4b5d6; font-size: 13.5px; max-width: 760px; line-height: 1.65; }
+.hero-meta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px; border-radius: 999px;
+  font-size: 12px; font-weight: 600;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.13);
+  color: #cfe0ff;
+}
+.pill.good { color: #86efac; border-color: rgba(134,239,172,.35); background: rgba(34,197,94,.10); }
+.pill.info { color: #7dd3fc; border-color: rgba(125,211,252,.35); background: rgba(56,189,248,.10); }
+
+.section-title {
+  margin: 26px 0 14px; font-size: 13px; font-weight: 700;
+  letter-spacing: 1.4px; text-transform: uppercase; color: #93a8cd;
+  display: flex; align-items: center; gap: 10px;
+}
+.section-title i { color: #38bdf8; }
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px;
+}
+.gcard {
+  position: relative; padding: 24px 22px 22px; border-radius: 20px;
+  background: rgba(255,255,255,0.055);
+  border: 1px solid rgba(255,255,255,0.11);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  cursor: pointer; overflow: hidden;
+  text-decoration: none; color: inherit; display: block;
+  transition: transform .28s cubic-bezier(.2,.8,.3,1), box-shadow .28s ease, border-color .28s ease, background .28s ease;
+}
+.gcard::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at 12% 0%, rgba(120,180,255,.18), transparent 58%);
+  opacity: 0; transition: opacity .3s ease;
+}
+.gcard:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 24px 60px rgba(6,16,40,.75), 0 0 0 1px rgba(140,190,255,.28);
+  border-color: rgba(150,190,255,.34);
+  background: rgba(255,255,255,0.085);
+}
+.gcard:hover::before { opacity: 1; }
+.gcard-icon {
+  width: 50px; height: 50px; display: grid; place-items: center;
+  border-radius: 15px; font-size: 20px; margin-bottom: 15px;
+  color: #fff; position: relative; z-index: 1;
+}
+.i-blue   { background: linear-gradient(135deg,#2563eb,#38bdf8); box-shadow: 0 10px 26px rgba(56,189,248,.32); }
+.i-purple { background: linear-gradient(135deg,#7c3aed,#c084fc); box-shadow: 0 10px 26px rgba(168,85,247,.32); }
+.i-green  { background: linear-gradient(135deg,#059669,#34d399); box-shadow: 0 10px 26px rgba(52,211,153,.30); }
+.i-pink   { background: linear-gradient(135deg,#db2777,#f9a8d4); box-shadow: 0 10px 26px rgba(244,114,182,.30); }
+.i-amber  { background: linear-gradient(135deg,#d97706,#fbbf24); box-shadow: 0 10px 26px rgba(251,191,36,.30); }
+.i-cyan   { background: linear-gradient(135deg,#0891b2,#22d3ee); box-shadow: 0 10px 26px rgba(34,211,238,.30); }
+.i-rose   { background: linear-gradient(135deg,#e11d48,#fb7185); box-shadow: 0 10px 26px rgba(251,113,133,.30); }
+
+.gcard h3 { margin: 0 0 7px; font-size: 16px; font-weight: 700; position: relative; z-index: 1; }
+.gcard p { margin: 0; font-size: 12.5px; line-height: 1.6; color: #9db0d2; position: relative; z-index: 1; }
+.gcard-tag {
+  display: inline-block; margin-top: 14px;
+  font-size: 10.5px; letter-spacing: 1.1px; font-weight: 800;
+  padding: 5px 11px; border-radius: 999px;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16);
+  color: #b9cdf0; position: relative; z-index: 1;
+}
+.gcard-tag.soon { background: rgba(251,191,36,.14); border-color: rgba(251,191,36,.34); color: #fcd34d; }
+.gcard-tag.live { background: rgba(52,211,153,.14); border-color: rgba(52,211,153,.34); color: #6ee7b7; }
+.gcard-tag.ext  { background: rgba(56,189,248,.14); border-color: rgba(56,189,248,.34); color: #7dd3fc; }
+
+.dash-foot { margin-top: 44px; text-align: center; font-size: 11.5px; color: #63779c; letter-spacing: .4px; }
+
+/* MODAL */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  display: none; align-items: center; justify-content: center;
+  padding: 24px;
+  background: rgba(3,7,18,0.66);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.modal-overlay.open { display: flex; }
+.modal-card {
+  width: min(720px, 100%); max-height: 86vh;
+  display: flex; flex-direction: column; border-radius: 22px;
+  background: linear-gradient(160deg, rgba(23,32,54,.97), rgba(13,19,34,.98));
+  border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 40px 100px rgba(0,0,0,.7);
+  animation: modalIn .3s cubic-bezier(.2,.9,.3,1);
+  overflow: hidden;
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(.9) translateY(20px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+.modal-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid rgba(255,255,255,.09);
+}
+.modal-head h3 { margin: 0; font-size: 16.5px; font-weight: 700; letter-spacing: -.2px; }
+.modal-close {
+  width: 34px; height: 34px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.13);
+  background: rgba(255,255,255,.05);
+  color: #cbd8f0; font-size: 15px;
+  transition: background .2s ease, transform .2s ease;
+}
+.modal-close:hover { background: rgba(255,80,80,.24); transform: rotate(90deg); }
+.modal-body { padding: 22px 24px 26px; overflow-y: auto; }
+.modal-body::-webkit-scrollbar { width: 8px; }
+.modal-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 8px; }
+
+.field-label {
+  display: block; font-size: 11.5px; font-weight: 700;
+  color: #93a8cd; margin: 0 0 8px;
+  letter-spacing: .8px; text-transform: uppercase;
+}
+.text-input {
+  width: 100%; padding: 13px 16px; border-radius: 12px;
+  background: rgba(255,255,255,.055);
+  border: 1px solid rgba(255,255,255,.14);
+  color: #e9eefb; font-size: 13.5px; outline: none;
+  transition: border-color .2s ease, background .2s ease;
+}
+.text-input:focus { border-color: rgba(120,175,255,.6); background: rgba(255,255,255,.09); }
+.text-input::placeholder { color: #6b7fa8; }
+textarea.text-input { resize: vertical; min-height: 110px; line-height: 1.6; }
+
+.solid-btn {
+  display: inline-flex; align-items: center; gap: 9px;
+  padding: 12px 22px; border-radius: 12px; border: none;
+  font-size: 13px; font-weight: 700; color: #06101f;
+  background: linear-gradient(135deg,#7dd3fc,#a5b4fc 55%,#d8b4fe);
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.solid-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(140,180,255,.35); }
+.solid-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.outline-btn {
+  display: inline-flex; align-items: center; gap: 9px;
+  padding: 12px 20px; border-radius: 12px;
+  font-size: 13px; font-weight: 600; color: #cfe0ff;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.15);
+  transition: background .18s ease, transform .18s ease;
+}
+.outline-btn:hover { background: rgba(255,255,255,.12); transform: translateY(-2px); }
+
+.dropzone {
+  border: 2px dashed rgba(140,180,255,.38);
+  border-radius: 16px; padding: 34px 20px; text-align: center;
+  cursor: pointer; transition: background .2s ease, border-color .2s ease;
+  background: rgba(255,255,255,.03);
+}
+.dropzone:hover, .dropzone.drag { background: rgba(120,175,255,.10); border-color: rgba(140,180,255,.8); }
+.dropzone i { font-size: 30px; color: #7dd3fc; margin-bottom: 12px; display: block; }
+.dropzone strong { display: block; font-size: 14px; margin-bottom: 6px; color: #e9eefb; }
+.dropzone span { font-size: 12px; color: #8ea0c4; }
+.dropzone code { background: rgba(255,255,255,.10); padding: 2px 7px; border-radius: 6px; font-size: 11.5px; color: #a5f3fc; }
+
+.upload-status { margin-top: 16px; font-size: 12.5px; line-height: 1.6; }
+.upload-status.ok { color: #86efac; }
+.upload-status.err { color: #fca5a5; }
+
+.kv-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.kv {
+  display: flex; justify-content: space-between; gap: 14px;
+  padding: 11px 15px; border-radius: 12px;
+  background: rgba(255,255,255,.045);
+  border: 1px solid rgba(255,255,255,.09);
+  font-size: 12.5px;
+}
+.kv b { color: #fff; font-weight: 600; }
+.kv span { color: #9db0d2; }
+
+.answer-box {
+  margin-top: 16px; padding: 18px; border-radius: 14px;
+  background: rgba(56,189,248,.07); border: 1px solid rgba(56,189,248,.22);
+  font-size: 13px; line-height: 1.7; color: #d6e5ff;
+  white-space: pre-wrap; word-break: break-word;
+}
+.answer-box h4 { margin: 0 0 10px; font-size: 12px; color: #7dd3fc; letter-spacing: .6px; text-transform: uppercase; }
+.answer-box code {
+  background: rgba(255,255,255,.10); padding: 2px 7px;
+  border-radius: 6px; font-size: 12px; color: #a5f3fc;
+}
+
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+.link-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 12px 15px; border-radius: 12px;
+  background: rgba(255,255,255,.045);
+  border: 1px solid rgba(255,255,255,.09);
+  margin-bottom: 8px; font-size: 12.5px;
+}
+.link-row a { color: #7dd3fc; text-decoration: none; word-break: break-all; font-weight: 500; }
+.link-row a:hover { text-decoration: underline; }
+.icon-btn {
+  width: 30px; height: 30px; border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.05);
+  color: #ffb4b4; flex-shrink: 0;
+  transition: background .2s ease;
+}
+.icon-btn:hover { background: rgba(255,80,80,.22); }
+
+#toast {
+  position: fixed; left: 50%; bottom: 34px;
+  transform: translate(-50%, 24px); z-index: 900;
+  padding: 12px 22px; border-radius: 10px;
+  font-size: 13px; font-weight: 600;
+  color: #06101f; background: #a5f3fc;
+  border: 1px solid rgba(0,0,0,.15);
+  opacity: 0; pointer-events: none;
+  transition: opacity .25s ease, transform .25s ease;
+  max-width: 88vw; text-align: center;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+#toast.err { background: #fecaca; color: #450a0a; }
+#toast.ok { background: #86efac; color: #052e16; }
+
+/* ============ EXAM VIEW (NTA REPLICA) ============ */
+#examView {
+  position: fixed; inset: 0; z-index: 60;
+  display: none; flex-direction: column;
+  background: #ffffff; color: #000000;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px; overflow: hidden;
+}
+#examView * {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transition: none !important;
+  animation: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.nta-header { flex: 0 0 auto; background: #0a2f5a; border-bottom: 4px solid #f1c40f; color: #ffffff; }
+.nta-top {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; padding: 8px 14px; flex-wrap: wrap;
+}
+.nta-brand { display: flex; align-items: baseline; gap: 9px; font-weight: bold; font-size: 19px; letter-spacing: 1px; }
+.nta-brand span { font-size: 11px; font-weight: normal; letter-spacing: .3px; color: #c9dcf5; }
+.nta-exam-title { font-size: 13.5px; font-weight: bold; color: #ffffff; }
+.nta-timer {
+  background: #ffffff; color: #0a2f5a;
+  padding: 6px 16px; font-size: 18px; font-weight: bold;
+  font-family: 'Courier New', Courier, monospace;
+  border: 1px solid #ffffff; min-width: 130px; text-align: center;
+}
+.nta-timer.low { background: #dc3545; color: #ffffff; border-color: #dc3545; }
+.nta-sub {
+  display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
+  padding: 6px 14px 8px; font-size: 12.5px; color: #d6e4f7;
+}
+.nta-sub b { color: #ffffff; }
+
+.nta-main { flex: 1 1 auto; display: flex; min-height: 0; }
+.nta-qpanel { width: 75%; display: flex; flex-direction: column; min-width: 0; border-right: 1px solid #cccccc; background: #ffffff; }
+.nta-qscroll { flex: 1 1 auto; overflow-y: auto; padding: 14px 20px 22px; }
+.nta-qmeta {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+  border-bottom: 1px solid #cccccc;
+  padding-bottom: 8px; margin-bottom: 14px;
+  font-size: 13px; font-weight: bold; color: #0a2f5a;
+}
+.nta-qmeta .marks { color: #1b5e20; font-weight: bold; }
+.q-text { font-size: calc(15px * var(--qscale,1)); line-height: 1.75; color: #111111; margin-bottom: 12px; word-break: break-word; }
+.q-image-wrap { margin: 10px 0 14px; }
+.q-image { max-width: 100%; max-height: 280px; border: 1px solid #cccccc; display: block; cursor: zoom-in; }
+.q-image-missing {
+  display: inline-block; padding: 10px 14px;
+  border: 1px dashed #dc3545; color: #dc3545;
+  background: #fff5f5; font-size: 12.5px; font-weight: bold;
+}
+
+.nta-option {
+  display: flex; align-items: flex-start; gap: 10px;
+  border: 1px solid #cccccc; background: #ffffff;
+  padding: 10px 13px; margin-bottom: 9px;
+  cursor: pointer; user-select: none;
+}
+.nta-option:hover { background: #f5f9ff; }
+.nta-option.selected { background: #e6f0fb; border-color: #0a2f5a; }
+.nta-option input[type="radio"] { margin-top: 3px; flex-shrink: 0; accent-color: #0a2f5a; }
+.nta-option .opt-label { font-weight: bold; color: #0a2f5a; min-width: 30px; }
+.nta-option .opt-text { flex: 1; line-height: 1.6; font-size: calc(14.5px * var(--qscale,1)); word-break: break-word; }
+
+.num-label { font-size: 13px; font-weight: bold; color: #0a2f5a; margin: 6px 0 8px; }
+#numInput {
+  width: 230px; padding: 9px 12px;
+  border: 1px solid #999999; background: #ffffff;
+  font-size: 17px; font-family: 'Courier New', Courier, monospace;
+  color: #000000; font-weight: bold; letter-spacing: 1px; outline: none;
+}
+.num-keypad { display: grid; grid-template-columns: repeat(3, 62px); gap: 6px; margin-top: 14px; max-width: 260px; }
+.num-key {
+  height: 42px; border: 1px solid #999999;
+  background: #f0f0f0; color: #111111;
+  font-size: 16px; font-weight: bold;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.num-key:hover { background: #dbe7f5; }
+.num-key:active { background: #c3d7ec; }
+.num-key-wide { grid-column: span 3; font-size: 13px; }
+
+.nta-footer {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 10px 16px; border-top: 1px solid #cccccc; background: #f2f2f2;
+}
+.nta-footer .spacer { flex: 1 1 auto; }
+.nta-btn {
+  border: 1px solid transparent;
+  padding: 9px 17px; font-size: 13px; font-weight: bold;
+  color: #ffffff; font-family: Arial, Helvetica, sans-serif;
+  white-space: nowrap;
+}
+.nta-btn-green  { background: #28a745; border-color: #1e7e34; }
+.nta-btn-green:hover { background: #218838; }
+.nta-btn-purple { background: #6f42c1; border-color: #5a34a3; }
+.nta-btn-purple:hover { background: #5e37a6; }
+.nta-btn-grey   { background: #6c757d; border-color: #565e64; }
+.nta-btn-grey:hover { background: #5a6268; }
+.nta-btn-red    { background: #dc3545; border-color: #b02a37; }
+.nta-btn-red:hover { background: #c82333; }
+
+.nta-ppanel { width: 25%; display: flex; flex-direction: column; background: #f7f7f7; min-width: 0; }
+.pal-legend {
+  padding: 10px 12px; border-bottom: 1px solid #cccccc;
+  background: #eef1f5; display: grid;
+  grid-template-columns: 1fr 1fr; gap: 6px 10px;
+  font-size: 10.5px; color: #333333;
+}
+.pal-legend .lg { display: flex; align-items: center; gap: 6px; }
+.pal-legend .sw { width: 15px; height: 15px; border: 1px solid #999999; flex-shrink: 0; }
+.sw.answered { background: #28a745; border-color: #1e7e34; }
+.sw.marked { background: #6f42c1; border-color: #5a34a3; }
+.sw.visited { background: #dc3545; border-color: #b02a37; }
+.sw.notvisited { background: #e6e6e6; border-color: #999999; }
+.pal-grid {
+  flex: 1 1 auto; overflow-y: auto;
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  gap: 6px; padding: 12px; align-content: start;
+}
+.pal-btn {
+  height: 36px; border: 1px solid #999999;
+  background: #e6e6e6; color: #111111;
+  font-size: 12.5px; font-weight: bold;
+  font-family: Arial, Helvetica, sans-serif;
+  position: relative; padding: 0;
+}
+.pal-btn.answered { background: #28a745; color: #ffffff; border-color: #1e7e34; }
+.pal-btn.marked   { background: #6f42c1; color: #ffffff; border-color: #5a34a3; }
+.pal-btn.visited  { background: #dc3545; color: #ffffff; border-color: #b02a37; }
+.pal-btn.marked.answered { background: #6f42c1; color: #ffffff; border-color: #5a34a3; }
+.pal-btn.marked.answered::after {
+  content: ''; position: absolute; right: 2px; bottom: 2px;
+  width: 9px; height: 9px; background: #28a745; border: 1px solid #ffffff;
+}
+.pal-btn.current { outline: 3px solid #0a2f5a; outline-offset: -1px; }
+.pal-counts {
+  border-top: 1px solid #cccccc; padding: 10px 12px;
+  font-size: 11px; color: #333333;
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 5px 10px; background: #eef1f5;
+}
+.pal-counts b { color: #0a2f5a; }
+.pal-submit { margin: 10px 12px 14px; padding: 11px; font-size: 13.5px; }
+
+.nta-overlay {
+  position: fixed; inset: 0; z-index: 500;
+  display: none; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.55);
+  font-family: Arial, Helvetica, sans-serif;
+}
+.nta-overlay.open { display: flex; }
+.nta-dialog { width: min(520px, 92vw); background: #ffffff; border: 1px solid #7a7a7a; color: #111111; }
+.nta-dialog-head {
+  background: #0a2f5a; color: #ffffff;
+  padding: 11px 16px; font-size: 14px; font-weight: bold;
+  border-bottom: 3px solid #f1c40f;
+}
+.nta-dialog-body { padding: 18px 16px; font-size: 13.5px; line-height: 1.75; }
+.nta-dialog-body .sumrow { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dotted #cccccc; }
+.nta-dialog-foot {
+  display: flex; gap: 8px; justify-content: flex-end;
+  padding: 12px 16px; border-top: 1px solid #cccccc;
+  background: #f2f2f2; flex-wrap: wrap;
+}
+
+/* ============ ANALYTICS ============ */
+.ana-wrap { max-width: 1180px; margin: 0 auto; padding: 30px 24px 80px; }
+.ana-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; margin-bottom: 26px;
+}
+.ana-head h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.5px; }
+.ana-head p { margin: 6px 0 0; font-size: 13px; color: #93a8cd; }
+.name-edit-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.name-edit-input {
+  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
+  color: #e9eefb; padding: 8px 12px; border-radius: 10px; font-size: 13px;
+  min-width: 240px; outline: none; font-weight: 600;
+}
+.name-edit-input:focus { border-color: rgba(120,175,255,.6); }
+.mini-btn {
+  padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
+  border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.07); color: #cfe0ff;
+}
+.mini-btn:hover { background: rgba(255,255,255,.14); }
+.mini-btn.danger { color: #fca5a5; border-color: rgba(248,113,113,.35); background: rgba(248,113,113,.10); }
+.mini-btn.danger:hover { background: rgba(248,113,113,.22); }
+
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 24px; }
+.stat-card {
+  padding: 20px 18px; border-radius: 18px;
+  background: rgba(255,255,255,0.055);
+  border: 1px solid rgba(255,255,255,0.11);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.stat-card:hover { transform: translateY(-6px); box-shadow: 0 20px 48px rgba(0,0,0,.55); }
+.stat-card .lbl { font-size: 10.5px; letter-spacing: 1.2px; text-transform: uppercase; color: #8ea0c4; font-weight: 700; }
+.stat-card .val { font-size: 30px; font-weight: 800; margin-top: 8px; letter-spacing: -1px; }
+.stat-card .sub { font-size: 11.5px; color: #7c8fb5; margin-top: 4px; }
+.v-blue { color: #7dd3fc; } .v-green { color: #6ee7b7; } .v-red { color: #fca5a5; }
+.v-amber { color: #fcd34d; } .v-white { color: #ffffff; } .v-purple { color: #d8b4fe; }
+
+.panel {
+  padding: 24px; border-radius: 20px;
+  background: rgba(255,255,255,0.045);
+  border: 1px solid rgba(255,255,255,0.10);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  margin-bottom: 22px;
+}
+.panel h2 { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
+.panel .desc { margin: 0 0 18px; font-size: 12.5px; color: #8ea0c4; }
+
+.tbl-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid rgba(255,255,255,.08); max-height: 520px; overflow-y: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 620px; }
+.data-table th {
+  position: sticky; top: 0; z-index: 2;
+  background: #16203a; padding: 10px 12px; text-align: left;
+  font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase;
+  color: #8ea0c4; border-bottom: 1px solid rgba(255,255,255,.12);
+}
+.data-table td { padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,.06); color: #d3e0f7; vertical-align: top; }
+.data-table tr:hover td { background: rgba(255,255,255,.04); }
+
+.pill-tag {
+  display: inline-block; padding: 2px 10px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 700; letter-spacing: .4px;
+}
+.pill-tag.ok { background: rgba(52,211,153,.16); border: 1px solid rgba(52,211,153,.4); color: #6ee7b7; }
+.pill-tag.bad { background: rgba(248,113,113,.16); border: 1px solid rgba(248,113,113,.42); color: #fca5a5; }
+.pill-tag.skip { background: rgba(148,163,184,.16); border: 1px solid rgba(148,163,184,.36); color: #cbd5e1; }
+
+.badge-wrap { display: flex; flex-wrap: wrap; gap: 10px; }
+.topic-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 15px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 700; color: #fecaca;
+  background: rgba(220,38,38,0.16);
+  border: 1px solid rgba(248,113,113,0.42);
+}
+.topic-badge .cnt { background: rgba(248,113,113,.30); border-radius: 999px; padding: 1px 9px; font-size: 11px; color: #ffffff; }
+
+.empty-note {
+  padding: 18px; border-radius: 14px; font-size: 13px;
+  background: rgba(255,255,255,.035); border: 1px dashed rgba(255,255,255,.14);
+  color: #9db0d2; display: flex; align-items: center; gap: 10px;
+}
+.empty-note i { color: #6ee7b7; }
+
+.pattern-card {
+  display: flex; gap: 14px; padding: 16px 18px; border-radius: 16px;
+  background: rgba(251,191,36,.07); border: 1px solid rgba(251,191,36,.24);
+  margin-bottom: 12px;
+}
+.pattern-card .pc-icon {
+  width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+  display: grid; place-items: center; font-size: 15px; color: #fcd34d;
+  background: rgba(251,191,36,.16);
+}
+.pattern-card h4 { margin: 0 0 4px; font-size: 13.5px; font-weight: 700; color: #fde68a; }
+.pattern-card p { margin: 0; font-size: 12.5px; line-height: 1.65; color: #cbd8f0; }
+
+.rec-item {
+  display: flex; gap: 12px; padding: 14px 16px; border-radius: 14px;
+  background: rgba(56,189,248,.06); border: 1px solid rgba(56,189,248,.20);
+  margin-bottom: 10px; font-size: 12.8px; line-height: 1.65; color: #d6e5ff;
+}
+.rec-item i { color: #7dd3fc; margin-top: 3px; }
+
+.priority-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 13px 16px; border-radius: 14px;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09);
+  margin-bottom: 9px; flex-wrap: wrap;
+}
+.priority-row .pr-num {
+  width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+  font-size: 11.5px; font-weight: 800; color: #06101f; flex-shrink: 0;
+  background: linear-gradient(135deg,#fca5a5,#fcd34d);
+}
+.priority-row .pr-body { flex: 1 1 220px; min-width: 0; }
+.priority-row .pr-body b { font-size: 13px; color: #fff; }
+.priority-row .pr-body span { display: block; font-size: 11.5px; color: #93a8cd; margin-top: 3px; }
+.pr-bar { width: 110px; height: 7px; border-radius: 999px; background: rgba(255,255,255,.10); overflow: hidden; flex-shrink: 0; }
+.pr-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg,#f87171,#fbbf24); }
+
+/* saved papers */
+.papers-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+.paper-card {
+  padding: 20px; border-radius: 18px;
+  background: rgba(255,255,255,.055);
+  border: 1px solid rgba(255,255,255,.11);
+  backdrop-filter: blur(12px);
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.paper-card:hover { transform: translateY(-6px); box-shadow: 0 20px 48px rgba(0,0,0,.55); border-color: rgba(140,190,255,.3); }
+.paper-card .pc-title { font-size: 15px; font-weight: 700; color: #fff; line-height: 1.35; word-break: break-word; }
+.paper-card .pc-meta { font-size: 11.5px; color: #8ea0c4; }
+.paper-card .pc-stats { display: flex; gap: 16px; flex-wrap: wrap; }
+.paper-card .pc-stat b { display: block; font-size: 17px; font-weight: 800; }
+.paper-card .pc-stat span { font-size: 10px; letter-spacing: .8px; text-transform: uppercase; color: #7c8fb5; }
+.paper-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+
+/* progress chart */
+.chart-box { width: 100%; overflow-x: auto; }
+.chart-box svg { display: block; width: 100%; height: auto; }
+
+/* a11y */
+#a11yBar {
+  position: fixed; right: 20px; bottom: 20px; z-index: 100;
+  display: flex; gap: 6px; padding: 8px; border-radius: 12px;
+  background: rgba(20,30,50,0.85);
+  border: 1px solid rgba(255,255,255,0.14);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px rgba(0,0,0,.4);
+}
+#a11yBar button {
+  width: 32px; height: 32px; border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.06);
+  color: #cfe0ff; font-size: 12px; font-weight: 700;
+  transition: background .2s ease;
+}
+#a11yBar button:hover { background: rgba(255,255,255,.16); }
+
+.img-lightbox {
+  position: fixed; inset: 0; z-index: 9999;
+  display: none; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.94);
+  padding: 20px; cursor: zoom-out;
+}
+.img-lightbox.open { display: flex; }
+.img-lightbox img {
+  max-width: 94vw; max-height: 94vh; object-fit: contain;
+  border: 2px solid rgba(255,255,255,.3); border-radius: 8px;
+  box-shadow: 0 20px 80px rgba(0,0,0,.9);
+}
+.img-lightbox-close {
+  position: absolute; top: 20px; right: 20px;
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.6);
+  background: rgba(0,0,0,.7); color: #fff;
+  font-size: 20px; font-weight: bold; cursor: pointer;
+}
+
+.dur-group { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.dur-row { display: flex; align-items: center; gap: 12px; font-size: 13px; flex-wrap: wrap; }
+.dur-row input[type="radio"] { accent-color: #7dd3fc; }
+.dur-row input[type="number"] {
+  width: 70px; padding: 6px 10px;
+  border-radius: 8px; border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.055); color: #e9eefb;
+  font-size: 13px; outline: none;
+}
+
+@media (max-width: 900px) {
+  .nta-qpanel { width: 100%; }
+  .nta-ppanel { display: none; }
+  .nta-main { flex-direction: column; }
+  #a11yBar { right: 12px; bottom: 12px; }
+}
+
+/* NEXORA COMMAND CENTRE UPGRADE */
+.nx-nav{display:flex;gap:7px;flex-wrap:wrap;padding:9px;margin:0 0 20px;border:1px solid rgba(255,255,255,.1);background:rgba(10,17,32,.72);border-radius:15px;position:sticky;top:10px;z-index:20;backdrop-filter:blur(18px)}
+.nx-nav-item{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid transparent;border-radius:10px;background:transparent;color:#9eb0cf;font-size:12px;font-weight:700;cursor:pointer}
+.nx-nav-item:hover,.nx-nav-item.active{color:#eaf3ff;background:rgba(125,211,252,.11);border-color:rgba(125,211,252,.22)}
+.nx-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:18px 0}
+.nx-stat{padding:19px 20px;border-radius:17px;background:linear-gradient(145deg,rgba(19,31,54,.9),rgba(12,20,37,.9));border:1px solid rgba(255,255,255,.1);min-width:0}
+.nx-stat-top{display:flex;justify-content:space-between;align-items:center;color:#92a6c8;font-size:11px;font-weight:700;letter-spacing:.5px}
+.nx-stat-top i{color:#7dd3fc;font-size:15px}
+.nx-stat strong{display:block;font-size:29px;letter-spacing:-1px;margin:12px 0 3px;color:#f1f6ff;overflow:hidden;text-overflow:ellipsis}
+.nx-stat small{color:#7286a9;font-size:10.5px}
+.nx-focus-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px 23px;margin:14px 0 28px;border:1px solid rgba(125,211,252,.2);border-radius:17px;background:linear-gradient(110deg,rgba(14,116,144,.16),rgba(91,33,182,.13))}
+.nx-focus-row h3{font-size:17px;margin:5px 0 4px}.nx-focus-row p{margin:0;color:#91a6c9;font-size:12px;line-height:1.5}
+.nx-eyebrow{font-size:9px;font-weight:800;letter-spacing:1.5px;color:#67e8f9}
+.nx-section-note{margin:-5px 0 14px;color:#8195b7;font-size:12px}
+.nx-tool-filter{display:flex;align-items:center;gap:10px;padding:0 14px;margin:0 0 14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.045);border-radius:12px;max-width:540px;height:43px;color:#7f96bb}
+.nx-tool-filter input,.nx-paper-toolbar input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#e9eefb;font:inherit;font-size:12px}
+.nx-tool-filter span{white-space:nowrap;font-size:10px;color:#7186a9}
+.nx-section-count{font-size:10px;letter-spacing:0;padding:5px 9px;border-radius:20px;background:rgba(255,255,255,.07);color:#9eb3d5}
+.nx-paper-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-2px 0 15px}
+.nx-paper-toolbar>span{font-size:11px;color:#8195b7;flex:1 1 220px}
+.nx-paper-toolbar input{flex:1 1 170px;max-width:240px;padding:10px 12px;border:1px solid rgba(255,255,255,.13);border-radius:10px;background:rgba(255,255,255,.045)}
+.nx-tool-empty{grid-column:1/-1;padding:20px;border:1px dashed rgba(255,255,255,.15);border-radius:14px;color:#91a6c9;font-size:12px}
+.gcard[hidden],.paper-card[hidden]{display:none!important}
+.gcard{min-height:205px}
+.dash-foot{padding-top:16px;border-top:1px solid rgba(255,255,255,.07)}
+@media(max-width:850px){.nx-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-nav{position:static}}
+@media(max-width:560px){.dash-wrap{padding:16px 14px 50px}.nx-focus-row{align-items:flex-start;flex-direction:column}.nx-focus-row .solid-btn{width:100%;justify-content:center}.nx-nav-item{font-size:11px;padding:9px 10px}.nx-paper-toolbar .outline-btn{width:100%;justify-content:center}}
+
+</style>
+</head>
+<body>
+
+<div id="bgAura"></div>
+
+<!-- DASHBOARD -->
+<div id="dashboardView">
+  <div class="dash-wrap">
+    <header class="dash-head">
+      <div class="brand">
+        <div class="brand-logo"><i class="fa-solid fa-brain"></i></div>
+        <div>
+          <h1>NEXORA</h1>
+          <p>Advanced JEE Main Mock Test Platform</p>
+        </div>
+      </div>
+      <div class="head-actions">
+        <button class="ghost-btn" id="btnQuickStart" type="button">
+          <i class="fa-solid fa-play"></i> Start Demo
+        </button>
+      </div>
+    </header>
+
+    <nav class="nx-nav" aria-label="Dashboard navigation">
+      <button class="nx-nav-item active" data-jump="nxOverview"><i class="fa-solid fa-house"></i> Overview</button>
+      <button class="nx-nav-item" data-jump="nxWorkspace"><i class="fa-solid fa-layer-group"></i> Workspace</button>
+      <button class="nx-nav-item" data-jump="nxPapers"><i class="fa-solid fa-folder-open"></i> My Papers</button>
+      <button class="nx-nav-item" data-action="backup"><i class="fa-solid fa-cloud-arrow-down"></i> Backup</button>
+      <button class="nx-nav-item" data-action="restore"><i class="fa-solid fa-cloud-arrow-up"></i> Restore</button>
+    </nav>
+
+    <section class="hero" id="nxOverview">
+      <h2>Welcome back, <span id="heroName">Candidate</span></h2>
+      <p>Your JEE preparation command centre. Launch mock tests, organize study resources, review performance and keep every attempt accessible from one place.</p>
+      <div class="hero-meta">
+        <span class="pill" id="bankPill"><i class="fa-solid fa-database"></i> Bank: loading…</span>
+        <span class="pill info"><i class="fa-solid fa-clock"></i> Default: 03:00:00</span>
+        <span class="pill good"><i class="fa-solid fa-shield-halved"></i> Offline Processing</span>
+      </div>
+    </section>
+
+    <section class="nx-overview-grid" aria-label="Performance overview">
+      <article class="nx-stat"><div class="nx-stat-top"><span>Saved attempts</span><i class="fa-solid fa-file-circle-check"></i></div><strong id="nxAttempts">0</strong><small>Completed mock tests</small></article>
+      <article class="nx-stat"><div class="nx-stat-top"><span>Best score</span><i class="fa-solid fa-trophy"></i></div><strong id="nxBestScore">—</strong><small id="nxBestMeta">Your highest recorded score</small></article>
+      <article class="nx-stat"><div class="nx-stat-top"><span>Average accuracy</span><i class="fa-solid fa-bullseye"></i></div><strong id="nxAvgAccuracy">0%</strong><small>Across saved attempts</small></article>
+      <article class="nx-stat"><div class="nx-stat-top"><span>Question bank</span><i class="fa-solid fa-database"></i></div><strong id="nxBankCount">0</strong><small>Questions currently loaded</small></article>
+    </section>
+
+    <section class="nx-focus-row">
+      <div><span class="nx-eyebrow">YOUR NEXT ACTION</span><h3 id="nxFocusTitle">Build your test routine</h3><p id="nxFocusText">Load a question bank or start with the built-in demo paper.</p></div>
+      <button class="solid-btn" id="nxFocusAction" type="button"><i class="fa-solid fa-play"></i> Start a test</button>
+    </section>
+
+    <div class="section-title" id="nxWorkspace"><i class="fa-solid fa-layer-group"></i> Workspace</div>
+    <div class="nx-section-note">Your tools, grouped in one place. Start with mock tests, then manage resources and review performance.</div>
+    <div class="nx-tool-filter"><i class="fa-solid fa-magnifying-glass"></i><input id="nxToolSearch" type="search" placeholder="Find a tool or resource..." aria-label="Search tools"><span id="nxToolCount">8 tools</span></div>
+    <div class="card-grid" id="nxToolGrid">
+      <article class="gcard" data-modal="upload">
+        <div class="gcard-icon i-blue"><i class="fa-solid fa-file-zipper"></i></div>
+        <h3>Upload Question Bank</h3>
+        <p>Drop a ZIP with <b>questions.json</b> and an <b>assets/</b> folder. Images resolve automatically with a 3-key fallback.</p>
+        <span class="gcard-tag live" id="uploadTag">Ready</span>
+      </article>
+
+      <article class="gcard" data-modal="solver">
+        <div class="gcard-icon i-purple"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+        <h3>AI Doubt Solver</h3>
+        <p>Paste any JEE problem and get a concept map, governing formula, and structured solving strategy from the offline reasoning engine.</p>
+        <span class="gcard-tag live">Online</span>
+      </article>
+
+      <article class="gcard" data-modal="nexora">
+        <div class="gcard-icon i-green"><i class="fa-solid fa-bookmark"></i></div>
+        <h3>Nexora Link</h3>
+        <p>Save and launch your study resources, formula sheets, and video lectures. Links persist in your browser storage.</p>
+        <span class="gcard-tag live">Active</span>
+      </article>
+
+      <a class="gcard" href="https://codebreaker8.github.io/googledocs/" target="_blank" rel="noopener noreferrer">
+        <div class="gcard-icon i-cyan"><i class="fa-solid fa-file-pdf"></i></div>
+        <h3>PDF to CBT</h3>
+        <p>Open your PDF-based question bank converter. Extract questions, generate a ZIP, and feed it back into NEXORA.</p>
+        <span class="gcard-tag ext">External ↗</span>
+      </a>
+
+      <a class="gcard" href="https://akshay-eduprep.nexoraai.workers.dev/" target="_blank" rel="noopener noreferrer">
+        <div class="gcard-icon i-rose"><i class="fa-solid fa-graduation-cap"></i></div>
+        <h3>Akshay EduPrep</h3>
+        <p>Your companion NTA mock test platform. Explore additional question banks, tests, and study materials.</p>
+        <span class="gcard-tag ext">External ↗</span>
+      </a>
+
+      <article class="gcard locked" data-modal="soon1">
+        <div class="gcard-icon i-pink"><i class="fa-solid fa-dna"></i></div>
+        <h3>Performance DNA</h3>
+        <p>Deep behavioural telemetry mapping your accuracy against time spent, hesitation patterns, and confidence curves.</p>
+        <span class="gcard-tag soon">Coming Soon</span>
+      </article>
+
+      <article class="gcard locked" data-modal="soon2">
+        <div class="gcard-icon i-amber"><i class="fa-solid fa-trophy"></i></div>
+        <h3>Leaderboard Arena</h3>
+        <p>Compete live against thousands of aspirants with real-time percentile prediction and All India Rank simulation.</p>
+        <span class="gcard-tag soon">Coming Soon</span>
+      </article>
+
+      <article class="gcard locked" data-modal="soon3">
+        <div class="gcard-icon i-purple"><i class="fa-solid fa-robot"></i></div>
+        <h3>Smart Revision</h3>
+        <p>AI-driven spaced repetition that auto-generates personalised revision decks from your weak concepts.</p>
+        <span class="gcard-tag soon">Coming Soon</span>
+      </article>
+    </div>
+
+    <!-- SAVED PAPERS -->
+    <div class="section-title" id="nxPapers"><i class="fa-solid fa-folder-open"></i> My Papers <span class="nx-section-count" id="nxPaperCount">0 saved</span></div>
+    <div class="nx-paper-toolbar"><span>Every completed attempt is stored locally in this browser.</span><input id="nxPaperSearch" type="search" placeholder="Search saved tests..." aria-label="Search saved tests"><button class="outline-btn" id="nxExportBackup" type="button"><i class="fa-solid fa-download"></i> Export backup</button></div>
+    <div id="progressPanel" style="display:none;" class="panel">
+      <h2>Improvement Tracker</h2>
+      <p class="desc">Score % and accuracy across all saved attempts (oldest → newest).</p>
+      <div class="chart-box" id="progressChartBox"></div>
+    </div>
+    <div id="papersGrid" class="papers-grid"></div>
+
+    <div class="dash-foot">NEXORA · JEE Main Mock Test Platform · 100% Offline · Built with Vanilla JS</div>
+  </div>
+</div>
+
+<!-- EXAM VIEW -->
+<div id="examView">
+  <div class="nta-header">
+    <div class="nta-top">
+      <div class="nta-brand">NTA <span>National Testing Agency</span></div>
+      <div class="nta-exam-title" id="examTitleLabel">JEE (Main) Computer Based Test</div>
+      <div class="nta-timer" id="examTimer">03:00:00</div>
+    </div>
+    <div class="nta-sub">
+      <div>Candidate Name: <b id="candName">Candidate</b></div>
+      <div>Subject: <b id="qSubjectLabel">Physics</b></div>
+      <div>Question No. <b id="qNumberLabel">1</b> of <b id="qTotalLabel">0</b></div>
+    </div>
+  </div>
+
+  <div class="nta-main">
+    <div class="nta-qpanel">
+      <div class="nta-qscroll">
+        <div class="nta-qmeta">
+          <span id="qTypeLabel">Multiple Choice Question</span>
+          <span class="marks" id="qMarksLabel">Marks: +4 / -1</span>
+        </div>
+        <div id="qBody"></div>
+        <div id="qOptions"></div>
+        <div id="qNumerical" style="display:none;">
+          <div class="num-label">Enter your answer (use the keypad):</div>
+          <input id="numInput" type="text" readonly value="" aria-label="Numerical answer">
+          <div class="num-keypad" id="numKeypad"></div>
+        </div>
+      </div>
+
+      <div class="nta-footer">
+        <button class="nta-btn nta-btn-purple" id="btnMark" type="button">Mark for Review</button>
+        <button class="nta-btn nta-btn-grey" id="btnClear" type="button">Clear Response</button>
+        <div class="spacer"></div>
+        <button class="nta-btn nta-btn-grey" id="btnPrev" type="button"><i class="fa-solid fa-chevron-left"></i> Previous</button>
+        <button class="nta-btn nta-btn-green" id="btnSaveNext" type="button">Save &amp; Next <i class="fa-solid fa-chevron-right"></i></button>
+      </div>
+    </div>
+
+    <div class="nta-ppanel">
+      <div class="pal-legend">
+        <div class="lg"><span class="sw answered"></span> Answered</div>
+        <div class="lg"><span class="sw notvisited"></span> Not Visited</div>
+        <div class="lg"><span class="sw marked"></span> Marked</div>
+        <div class="lg"><span class="sw visited"></span> Not Answered</div>
+      </div>
+      <div class="pal-grid" id="paletteGrid"></div>
+      <div class="pal-counts" id="paletteCounts"></div>
+      <button class="nta-btn nta-btn-green pal-submit" id="btnSubmit" type="button">Submit Test</button>
+    </div>
+  </div>
+</div>
+
+<!-- NTA SUBMIT DIALOG -->
+<div class="nta-overlay" id="submitOverlay">
+  <div class="nta-dialog">
+    <div class="nta-dialog-head">Submit Test</div>
+    <div class="nta-dialog-body" id="submitSummary"></div>
+    <div class="nta-dialog-foot">
+      <button class="nta-btn nta-btn-grey" id="cancelSubmitBtn" type="button">Cancel</button>
+      <button class="nta-btn nta-btn-green" id="confirmSubmitBtn" type="button">Yes, Submit</button>
+    </div>
+  </div>
+</div>
+
+<!-- ANALYTICS VIEW -->
+<div id="analyticsView">
+  <div class="ana-wrap" id="analyticsRoot"></div>
+</div>
+
+<!-- GENERAL MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="modalTitle">Title</h3>
+      <button class="modal-close" id="modalClose" type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- NAME MODAL -->
+<div class="modal-overlay" id="nameModal">
+  <div class="modal-card" style="max-width: 520px;">
+    <div class="modal-head">
+      <h3>Before We Start</h3>
+    </div>
+    <div class="modal-body">
+      <label class="field-label">Your Name</label>
+      <input type="text" id="candNameInput" class="text-input" placeholder="Enter your full name" maxlength="50" autocomplete="off">
+
+      <label class="field-label" style="margin-top:20px;">Paper Name (optional)</label>
+      <input type="text" id="paperNameInput" class="text-input" placeholder="e.g. Mock Test 04 — Rotational" maxlength="60" autocomplete="off">
+
+      <label class="field-label" style="margin-top:20px;">Exam Duration</label>
+      <div class="dur-group">
+        <label class="dur-row">
+          <input type="radio" name="durChoice" id="dur3h" value="default" checked>
+          <span>3 hours (JEE default)</span>
+        </label>
+        <label class="dur-row">
+          <input type="radio" name="durChoice" id="durCustom" value="custom">
+          <span>Custom:</span>
+          <input type="number" id="durH" min="0" max="6" value="3" aria-label="Hours"> h
+          <input type="number" id="durM" min="0" max="59" value="0" aria-label="Minutes"> m
+        </label>
+      </div>
+
+      <div class="btn-row" style="justify-content:flex-end; margin-top:24px;">
+        <button class="outline-btn" id="nameCancel" type="button">Cancel</button>
+        <button class="solid-btn" id="nameContinue" type="button">Continue →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WARNING MODAL -->
+<div class="modal-overlay" id="warnModal">
+  <div class="modal-card" style="max-width: 580px;">
+    <div class="modal-head" style="background: linear-gradient(135deg, #dc2626, #f59e0b);">
+      <h3 style="color:#fff;"><i class="fa-solid fa-triangle-exclamation"></i> Important Warning</h3>
+    </div>
+    <div class="modal-body">
+      <div style="background: rgba(220,38,38,.12); border: 1px solid rgba(248,113,113,.4); padding: 14px 16px; border-radius: 12px; margin-bottom: 18px;">
+        <p style="margin:0; font-size:13.5px; line-height:1.7; color:#fecaca;">
+          <b>Exam duration:</b> <span id="warnDuration">03:00:00</span>
+        </p>
+      </div>
+      <ul style="font-size:13px; line-height:1.9; padding-left: 22px; color:#d6e5ff;">
+        <li>Fullscreen mode will start automatically when you click <b>Start Exam</b>.</li>
+        <li><b>Do NOT press F11 or Esc</b> — this will be logged and may auto-submit your test.</li>
+        <li><b>Do NOT close or switch tabs</b> — all such events are logged.</li>
+        <li>The timer <b>cannot be paused</b> once started.</li>
+        <li>After <b>3 fullscreen exits</b>, your test will be auto-submitted.</li>
+        <li>Exam auto-submits when time runs out.</li>
+      </ul>
+
+      <label class="field-label" style="margin-top:18px;">
+        Type <code style="background:rgba(255,255,255,.15); padding:2px 8px; border-radius:5px; color:#a5f3fc;">I AGREE</code> to proceed:
+      </label>
+      <input type="text" id="agreeInput" class="text-input" placeholder="I AGREE" autocomplete="off">
+
+      <div class="btn-row" style="justify-content:flex-end; margin-top:24px;">
+        <button class="outline-btn" id="warnCancel" type="button">Cancel</button>
+        <button class="solid-btn" id="warnStart" type="button" disabled><i class="fa-solid fa-play"></i> Start Exam</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ACCESSIBILITY BAR -->
+<div id="a11yBar">
+  <button type="button" id="a11yFontDec" title="Decrease font size">A−</button>
+  <button type="button" id="a11yFontInc" title="Increase font size">A+</button>
+  <button type="button" id="a11yHelp" title="Keyboard shortcuts">⌨</button>
+</div>
+
+<!-- IMAGE LIGHTBOX -->
+<div id="imgLightbox" class="img-lightbox">
+  <button class="img-lightbox-close" type="button" id="imgLightboxClose" aria-label="Close">✕</button>
+  <img id="imgLightboxContent" src="" alt="Zoomed image">
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   1. STATE
+   ========================================================= */
+const state = {
+  questions: [],
+  imageMap: {},
+  currentQIndex: 0,
+  userAnswers: {},
+  markedQuestions: {},
+  visitedQuestions: {},
+  timeSpent: {},            // { questionIndex: seconds }
+  answerHistory: [],        // [{ i, from, to, at }]
+  entryAnswer: null,
+  questionEnteredAt: null,
+  qTimerIndex: null,
+  examStartAt: null,
+
+  timerInterval: null,
+  timeLeft: 10800,
+  duration: 10800,
+  examName: 'JEE Main Mock Test',
+  paperName: '',
+  candidateName: 'Candidate',
+  proctorLog: [],
+  submitted: false,
+  results: null,
+  examActive: false,
+  fullscreenExits: 0,
+
+  currentTestId: null,
+  liveRecordId: null,
+  activeRecord: null
+};
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+/* =========================================================
+   2. UTILITIES
+   ========================================================= */
+function escapeHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+function formatQuestionText(t) {
+  return escapeHtml(t).replace(/\r\n/g, '\n').replace(/\n/g, '<br>');
+}
+function formatClock(s) {
+  s = Math.max(0, Math.floor(s));
+  const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sec = s%60;
+  const pad = n => String(n).padStart(2,'0');
+  return `${pad(h)}:${pad(m)}:${pad(sec)}`;
+}
+function fmtDur(s) {
+  s = Math.round(Number(s) || 0);
+  if (s < 60) return s + 's';
+  const m = Math.floor(s / 60), r = s % 60;
+  return r ? `${m}m ${r}s` : `${m}m`;
+}
+function mimeOf(path) {
+  const ext = String(path).split('.').pop().toLowerCase();
+  const m = { png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', gif:'image/gif', webp:'image/webp', bmp:'image/bmp', svg:'image/svg+xml' };
+  return m[ext] || 'application/octet-stream';
+}
+
+let toastTimer = null;
+function toast(msg, type) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.remove('err','ok');
+  if (type === 'err') el.classList.add('err');
+  else if (type === 'ok') el.classList.add('ok');
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+let mathjaxRetries = 0;
+function typesetEls(els) {
+  const list = (els || []).filter(Boolean);
+  if (!list.length) return;
+  if (window.MathJax && typeof MathJax.typesetPromise === 'function') {
+    MathJax.typesetPromise(list).catch(() => {});
+  } else if (mathjaxRetries < 40) {
+    mathjaxRetries++;
+    setTimeout(() => typesetEls(els), 250);
+  }
+}
+
+/* =========================================================
+   3. STORAGE — SAVED PAPERS
+   ========================================================= */
+const STORE_KEY = 'nexora_papers_v1';
+
+function loadPapers() {
+  try {
+    const a = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+    return Array.isArray(a) ? a : [];
+  } catch (e) { return []; }
+}
+function persistRaw(arr) {
+  localStorage.setItem(STORE_KEY, JSON.stringify(arr));
+}
+function stripHeavy(rec) {
+  return Object.assign({}, rec, {
+    questions: (rec.questions || []).map(q => {
+      const c = Object.assign({}, q);
+      c.images = (c.images || []).filter(s => !/^data:/i.test(String(s)));
+      return c;
+    })
+  });
+}
+function savePaperWithFallback(rec) {
+  const upsert = (record) => {
+    const papers = loadPapers();
+    const idx = papers.findIndex(p => p.id === record.id);
+    if (idx >= 0) papers[idx] = record;
+    else papers.unshift(record);
+    while (papers.length > 60) papers.pop();
+    persistRaw(papers);
+  };
+  try { upsert(rec); return { ok: true, stripped: false }; }
+  catch (e) {
+    try { upsert(stripHeavy(rec)); return { ok: true, stripped: true }; }
+    catch (e2) { return { ok: false, stripped: true }; }
+  }
+}
+function deletePaper(id) {
+  try { persistRaw(loadPapers().filter(p => p.id !== id)); } catch (e) {}
+}
+function getPaper(id) {
+  return loadPapers().find(p => p.id === id) || null;
+}
+
+/* =========================================================
+   4. IMAGE RESOLVER
+   ========================================================= */
+function registerImage(path, dataUrl) {
+  const keys = new Set();
+  const normalized = String(path).replace(/^\.\//,'').replace(/^\/+/, '').replace(/\\/g, '/');
+  keys.add(String(path));
+  keys.add(normalized);
+  keys.add(normalized.split('/').pop());
+  try { keys.add(decodeURIComponent(String(path))); } catch(e){}
+  try { keys.add(decodeURIComponent(normalized)); } catch(e){}
+  try { keys.add(decodeURIComponent(normalized.split('/').pop())); } catch(e){}
+  keys.forEach(k => {
+    if (!k) return;
+    state.imageMap[k] = dataUrl;
+    state.imageMap[k.toLowerCase()] = dataUrl;
+  });
+}
+function resolveImage(src) {
+  if (!src) return null;
+  const s = String(src).trim();
+  if (!s) return null;
+  if (/^data:/i.test(s)) return s;
+  const norm = s.replace(/^\.\//,'').replace(/^\/+/, '').replace(/\\/g, '/');
+  const cands = [s, norm, norm.split('/').pop()];
+  try { cands.push(decodeURIComponent(s)); } catch(e){}
+  try { cands.push(decodeURIComponent(norm)); } catch(e){}
+  try { cands.push(decodeURIComponent(norm.split('/').pop())); } catch(e){}
+  for (const c of cands) {
+    if (!c) continue;
+    if (state.imageMap[c]) return state.imageMap[c];
+    if (state.imageMap[c.toLowerCase()]) return state.imageMap[c.toLowerCase()];
+  }
+  const keys = Object.keys(state.imageMap);
+  for (const c of cands) {
+    if (!c) continue;
+    const found = keys.find(k => k === c || k.endsWith('/' + c));
+    if (found) return state.imageMap[found];
+  }
+  return null;
+}
+
+/* =========================================================
+   5. LIGHTBOX
+   ========================================================= */
+function openImageLightbox(src) {
+  if (!src) return;
+  $('#imgLightboxContent').src = src;
+  $('#imgLightbox').classList.add('open');
+}
+function closeImageLightbox() {
+  $('#imgLightbox').classList.remove('open');
+  $('#imgLightboxContent').src = '';
+}
+$('#imgLightboxClose').addEventListener('click', closeImageLightbox);
+$('#imgLightbox').addEventListener('click', (e) => {
+  if (e.target === $('#imgLightbox')) closeImageLightbox();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('#imgLightbox').classList.contains('open')) closeImageLightbox();
+});
+window.__nexoraZoom = function(src) { openImageLightbox(src); };
+
+/* =========================================================
+   6. SAMPLE BANK
+   ========================================================= */
+const SAMPLE_BANK = {
+  exam_name: 'JEE (Main) 2026 — Demo Mock',
+  duration: 10800,
+  questions: [
+    { subject:'Physics', question_type:'mcq',
+      question_text:'A body is thrown vertically upward with an initial velocity of $20\\ \\text{m/s}$. Taking $g = 10\\ \\text{m/s}^2$, the maximum height reached is:\n(A) 10 m\n(B) 20 m\n(C) 40 m\n(D) 5 m',
+      answer_key:{ value:'B' }, topic_tags:['Kinematics'] },
+    { subject:'Physics', question_type:'numerical',
+      question_text:'A block of mass $2\\ \\text{kg}$ is pulled by a horizontal force of $10\\ \\text{N}$ on a frictionless surface. The acceleration (in $\\text{m/s}^2$) is:',
+      answer_key:{ value:'5' }, topic_tags:["Newton's Laws"] },
+    { subject:'Chemistry', question_type:'mcq',
+      question_text:'The number of moles present in $36\\ \\text{g}$ of water is:\n(A) 1 mole\n(B) 2 moles\n(C) 0.5 mole\n(D) 4 moles',
+      answer_key:{ value:'B' }, topic_tags:['Mole Concept'] },
+    { subject:'Mathematics', question_type:'mcq',
+      question_text:'If $\\sin\\theta + \\cos\\theta = 1$, then $\\sin\\theta\\cos\\theta$ equals:\n(A) 0\n(B) 1/2\n(C) 1\n(D) -1/2',
+      answer_key:{ value:'A' }, topic_tags:['Trigonometry'] },
+    { subject:'Mathematics', question_type:'numerical',
+      question_text:'The value of $\\displaystyle\\int_0^1 3x^2\\,dx$ is:',
+      answer_key:{ value:'1' }, topic_tags:['Calculus'] }
+  ]
+};
+
+/* =========================================================
+   7. NORMALIZATION
+   ========================================================= */
+function normalizeAnswerLetter(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return '';
+  const exact = s.match(/^\(?([A-Da-d])\)?[\.\):]?$/);
+  if (exact) return exact[1].toUpperCase();
+  const any = s.match(/[A-Da-d]/);
+  if (any && s.length <= 24) return any[0].toUpperCase();
+  return s.toUpperCase();
+}
+
+function parseOptions(rawText) {
+  const text = String(rawText || '');
+  if (!text) return null;
+  const positions = [];
+  const re = /(?:^|[\n\r\s])\(?([A-D])\)[\s:]+/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    positions.push({ label: m[1].toUpperCase(), matchStart: m.index, contentStart: re.lastIndex });
+    if (m[0].length === 0) re.lastIndex++;
+  }
+  if (positions.length < 2) return null;
+  const wanted = ['A','B','C','D'];
+  const chain = [];
+  let wi = 0;
+  for (const p of positions) {
+    if (p.label === wanted[wi]) {
+      chain.push(p); wi++;
+      if (wi >= 4) break;
+    }
+  }
+  if (chain.length < 2) return null;
+  const options = [];
+  for (let i = 0; i < chain.length; i++) {
+    const end = (i+1 < chain.length) ? chain[i+1].matchStart : text.length;
+    let content = text.slice(chain[i].contentStart, end).trim();
+    content = content.replace(/[\s,;]+$/, '');
+    options.push({ label: chain[i].label, text: content });
+  }
+  const body = text.slice(0, chain[0].matchStart).trim();
+  return { body, options };
+}
+
+function normalizeQuestion(q, idx) {
+  const src = q || {};
+  let body = src.question_text || src.text || src.question || src.body || '';
+  const explicitType = String(src.question_type || src.type || '').toLowerCase();
+
+  let type;
+  if (['numerical','integer','numeric','numerical_value'].indexOf(explicitType) !== -1) type = 'numerical';
+  else type = 'mcq';
+
+  let options = [];
+  if (type === 'mcq') {
+    if (Array.isArray(src.options) && src.options.length) {
+      options = src.options.map((o, i) => {
+        if (typeof o === 'string' || typeof o === 'number') {
+          return { label: 'ABCD'[i] || String(i+1), text: String(o) };
+        }
+        return {
+          label: String(o.label || o.id || 'ABCD'[i] || String(i+1)),
+          text: String(o.text != null ? o.text : (o.value != null ? o.value : ''))
+        };
+      }).map((o, i) => ({ label: 'ABCD'[i] || String(i+1), text: o.text }));
+    } else {
+      const parsed = parseOptions(body);
+      if (parsed) { options = parsed.options; body = parsed.body || ''; }
+    }
+  }
+
+  let correctRaw = '';
+  if (src.answer_key && src.answer_key.value != null) correctRaw = src.answer_key.value;
+  else if (src.correct_answer != null) correctRaw = src.correct_answer;
+  else if (src.answer != null) correctRaw = src.answer;
+  else if (src.correct_option != null) correctRaw = src.correct_option;
+  else if (src.correct != null) correctRaw = src.correct;
+
+  const correct = (type === 'mcq') ? normalizeAnswerLetter(correctRaw) : String(correctRaw).trim();
+
+  const images = [];
+  if (Array.isArray(src.question_images)) {
+    src.question_images.forEach(img => {
+      if (typeof img === 'string') images.push(img);
+      else if (img && img.path) images.push(img.path);
+    });
+  }
+  if (src.image) images.push(src.image);
+  if (src.image_path) images.push(src.image_path);
+  if (Array.isArray(src.images)) images.push(...src.images);
+
+  const tags = Array.isArray(src.topic_tags)
+    ? src.topic_tags.map(String)
+    : (typeof src.topic_tags === 'string' ? src.topic_tags.split(',').map(s=>s.trim()).filter(Boolean) : []);
+
+  return {
+    id: src.id || src.question_id || (idx + 1),
+    body: String(body || ''),
+    type,
+    options: options || [],
+    correctAnswer: correct,
+    marks: Number(src.marks) || 4,
+    negative: (src.negative != null ? Number(src.negative) : 1),
+    subject: src.subject || src.section || 'General',
+    topicTags: tags,
+    images,
+    chapter: src.chapter || '',
+    tolerance: 0.01
+  };
+}
+
+function isCorrect(q, ua) {
+  if (!q) return false;
+  if (q.type === 'numerical') {
+    const a = parseFloat(ua), b = parseFloat(q.correctAnswer);
+    if (isNaN(a) || isNaN(b)) return false;
+    return Math.abs(a - b) <= (q.tolerance || 0.01);
+  }
+  return String(ua).trim().toUpperCase() === String(q.correctAnswer).trim().toUpperCase();
+}
+
+/* =========================================================
+   8. BANK LOADING
+   ========================================================= */
+function loadBank(bank) {
+  const list = Array.isArray(bank) ? bank : (bank.questions || []);
+  state.questions = list.map(normalizeQuestion);
+  state.examName = (bank && bank.exam_name) ? String(bank.exam_name) : 'JEE Main Mock Test';
+  const dur = bank && Number(bank.duration);
+  state.duration = (dur && dur > 0) ? dur : 10800;
+  state.timeLeft = state.duration;
+  updateBankPill();
+}
+function updateBankPill() {
+  const pill = $('#bankPill');
+  if (!pill) return;
+  if (state.questions.length) {
+    pill.innerHTML = `<i class="fa-solid fa-database"></i> Bank: ${state.questions.length} Qs`;
+    pill.classList.add('good');
+    const tag = $('#uploadTag');
+    if (tag) tag.textContent = 'Loaded';
+  } else {
+    pill.innerHTML = '<i class="fa-solid fa-database"></i> Bank: empty';
+    pill.classList.remove('good');
+  }
+}
+
+/* =========================================================
+   9. VIEW SWITCH
+   ========================================================= */
+function showView(name) {
+  $('#dashboardView').style.display = name === 'dashboard' ? 'block' : 'none';
+  $('#examView').style.display = name === 'exam' ? 'flex' : 'none';
+  $('#analyticsView').style.display = name === 'analytics' ? 'block' : 'none';
+  if (name === 'dashboard') renderPapers();
+  window.scrollTo(0, 0);
+}
+
+/* =========================================================
+   10. MODAL SYSTEM
+   ========================================================= */
+function openModal(title, html) {
+  $('#modalTitle').textContent = title;
+  $('#modalBody').innerHTML = html;
+  $('#modalOverlay').classList.add('open');
+}
+function closeModal() {
+  $('#modalOverlay').classList.remove('open');
+  $('#modalBody').innerHTML = '';
+}
+$('#modalClose').addEventListener('click', closeModal);
+$('#modalOverlay').addEventListener('click', (e) => {
+  if (e.target === $('#modalOverlay')) closeModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('#modalOverlay').classList.contains('open')) closeModal();
+});
+
+/* =========================================================
+   11. DASHBOARD CARDS
+   ========================================================= */
+$$('.gcard').forEach(card => {
+  card.addEventListener('click', () => {
+    const which = card.dataset.modal;
+    if (!which) return;
+    if (which === 'upload') openUploadModal();
+    else if (which === 'solver') openSolverModal();
+    else if (which === 'nexora') openNexoraModal();
+    else if (which === 'soon1') openSoonModal('Performance DNA', 'fa-dna',
+      ['Behavioural telemetry across every question','Hesitation & confidence curve detection','Time-per-question heatmaps','Personalised revision sequencing']);
+    else if (which === 'soon2') openSoonModal('Leaderboard Arena', 'fa-trophy',
+      ['Real-time percentile prediction','All India Rank simulation engine','Live peer comparison streams','Weekly ranked mock championships']);
+    else if (which === 'soon3') openSoonModal('Smart Revision', 'fa-robot',
+      ['AI-driven spaced repetition','Auto-generated weak-concept decks','Adaptive difficulty progression','Concept mastery scoring']);
+  });
+});
+
+/* =========================================================
+   12. UPLOAD MODAL
+   ========================================================= */
+function openUploadModal() {
+  openModal('Upload Question Bank', `
+    <label class="field-label">ZIP Package</label>
+    <div class="dropzone" id="dropzone">
+      <i class="fa-solid fa-cloud-arrow-up"></i>
+      <strong>Click to select or drag &amp; drop your .zip</strong>
+      <span>Must contain <code>questions.json</code> at any depth, plus an optional <code>assets/</code> directory.</span>
+    </div>
+    <input type="file" id="zipInput" accept=".zip,application/zip" style="display:none">
+    <div class="upload-status" id="uploadStatus"></div>
+    <div class="kv-list">
+      <div class="kv"><span>Current Bank</span><b id="upBankCount">—</b></div>
+      <div class="kv"><span>Images Loaded</span><b id="upImgCount">—</b></div>
+      <div class="kv"><span>Exam Duration</span><b id="upDuration">—</b></div>
+    </div>
+    <div class="btn-row">
+      <button class="solid-btn" id="upStartBtn" type="button"><i class="fa-solid fa-play"></i> Start Test</button>
+      <button class="outline-btn" id="upDemoBtn" type="button"><i class="fa-solid fa-flask"></i> Load Demo Bank</button>
+    </div>
+  `);
+  const dz = $('#dropzone');
+  const input = $('#zipInput');
+  const status = $('#uploadStatus');
+
+  refreshUploadStats();
+
+  dz.addEventListener('click', () => input.click());
+  dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drag'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+  dz.addEventListener('drop', (e) => {
+    e.preventDefault(); dz.classList.remove('drag');
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) handleZipFile(f, status);
+  });
+  input.addEventListener('change', () => {
+    const f = input.files && input.files[0];
+    if (f) handleZipFile(f, status);
+  });
+
+  $('#upDemoBtn').addEventListener('click', () => {
+    loadBank(SAMPLE_BANK);
+    status.className = 'upload-status ok';
+    status.textContent = 'Demo bank loaded successfully.';
+    refreshUploadStats();
+    toast('Demo bank loaded', 'ok');
+  });
+
+  $('#upStartBtn').addEventListener('click', () => {
+    if (!state.questions.length) { toast('Load a question bank first', 'err'); return; }
+    closeModal();
+    openNameModal();
+  });
+}
+function refreshUploadStats() {
+  const b = $('#upBankCount');
+  if (!b) return;
+  b.textContent = state.questions.length + ' questions';
+  $('#upImgCount').textContent = Object.keys(state.imageMap).length + ' keys';
+  $('#upDuration').textContent = formatClock(state.duration);
+}
+
+async function handleZipFile(file, statusEl) {
+  statusEl.className = 'upload-status';
+  statusEl.textContent = 'Parsing ZIP archive…';
+  try {
+    const zip = await JSZip.loadAsync(file);
+    const entries = [];
+    zip.forEach((path, entry) => { if (!entry.dir) entries.push({ path, entry }); });
+
+    const jsonEntry = entries.find(e => /(^|\/)questions\.json$/i.test(e.path));
+    if (!jsonEntry) throw new Error('questions.json not found inside the ZIP.');
+
+    const raw = await jsonEntry.entry.async('string');
+    let data;
+    try { data = JSON.parse(raw); }
+    catch (e) { throw new Error('questions.json contains invalid JSON.'); }
+
+    const list = Array.isArray(data) ? data : (data.questions || data.data || []);
+    if (!Array.isArray(list) || list.length === 0) throw new Error('No questions found.');
+
+    state.imageMap = {};
+    let imgCount = 0;
+    for (const { path, entry } of entries) {
+      if (/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(path)) {
+        try {
+          const b64 = await entry.async('base64');
+          registerImage(path, `data:${mimeOf(path)};base64,${b64}`);
+          imgCount++;
+        } catch (e) {}
+      }
+    }
+
+    const bank = Array.isArray(data)
+      ? { exam_name: file.name.replace(/\.zip$/i, ''), duration: 10800, questions: data }
+      : data;
+
+    loadBank(bank);
+
+    statusEl.className = 'upload-status ok';
+    statusEl.textContent = `Loaded ${state.questions.length} questions and ${imgCount} image asset(s).`;
+    refreshUploadStats();
+    toast('Question bank loaded', 'ok');
+  } catch (err) {
+    statusEl.className = 'upload-status err';
+    statusEl.textContent = 'Upload failed: ' + err.message;
+    toast('Upload failed', 'err');
+  }
+}
+
+/* =========================================================
+   13. SOLVER
+   ========================================================= */
+const SOLVER_KB = [
+  { keys:['projectile','trajectory','range'], topic:'Projectile Motion', formula:'R = u² sin(2θ)/g , H = u² sin²θ/(2g)', steps:'Resolve u into horizontal and vertical components. Treat horizontal as uniform, vertical as uniformly accelerated.' },
+  { keys:['newton','force','acceleration','friction'], topic:"Newton's Laws & Friction", formula:'ΣF = ma , f ≤ μN', steps:'Draw free-body diagram. Write ΣF = ma along axes. Use N from perpendicular equation.' },
+  { keys:['work','energy','kinetic','potential'], topic:'Work-Energy', formula:'W_net = ΔKE , KE = ½mv²', steps:'Apply work-energy theorem when non-conservative forces act.' },
+  { keys:['momentum','collision','impulse'], topic:'Momentum', formula:'p = mv , J = Δp', steps:'Momentum conserved when no external impulse. Use coefficient of restitution.' },
+  { keys:['thermodynamics','isothermal','adiabatic'], topic:'Thermodynamics', formula:'ΔU = Q − W , PVᵞ = const', steps:'Classify process. Apply first law with correct work expression.' },
+  { keys:['electrostatic','coulomb','capacitor','gauss'], topic:'Electrostatics', formula:'F = kq₁q₂/r² , C = ε₀A/d , U = ½CV²', steps:'Use symmetry for Gauss surface. Reduce capacitor networks first.' },
+  { keys:['circuit','current','resistance','kirchhoff'], topic:'Current Electricity', formula:'V = IR , ΣI = 0 , ΣV = 0', steps:'Assign currents. Apply junction then loop rule. Solve linear system.' },
+  { keys:['magnetic','induced','faraday','lorentz'], topic:'Magnetism & EMI', formula:'F = qv×B , ε = −dΦ/dt', steps:'Right-hand rule for direction. Faraday law for induction.' },
+  { keys:['optics','lens','mirror','refraction','interference'], topic:'Optics', formula:'1/f = 1/v − 1/u , β = λD/d', steps:'Apply sign convention. For wave optics, find path difference.' },
+  { keys:['mole','stoichiometry','molarity'], topic:'Mole Concept', formula:'n = m/M , M = n/V(L)', steps:'Convert all to moles first. Balance equation. Find limiting reagent.' },
+  { keys:['equilibrium','ph','buffer','ka','ksp'], topic:'Equilibrium', formula:'pH = −log[H⁺] , Ka·Kb = Kw', steps:'Write equilibrium expression. ICE table. Verify small-x assumption.' },
+  { keys:['organic','sn1','sn2','nucleophile','mechanism'], topic:'Organic Chemistry', formula:'SN1 ∝ carbocation stability, SN2 ∝ 1/steric hindrance', steps:'Identify functional group. Classify reagent. Predict intermediate.' },
+  { keys:['integration','integral','derivative','limit'], topic:'Calculus', formula:'∫xⁿdx = xⁿ⁺¹/(n+1) , ∫u dv = uv − ∫v du', steps:'Look for substitution. Use ILATE for parts. Re-evaluate limits.' },
+  { keys:['matrix','determinant','eigen','inverse'], topic:'Matrices', formula:'A⁻¹ = adj(A)/|A| , |AB| = |A||B|', steps:'Check |A| first. Use row reduction. Eigenvalues: |A−λI|=0.' },
+  { keys:['probability','permutation','combination','bayes'], topic:'Probability', formula:'P(A|B) = P(A∩B)/P(B)', steps:'Define sample space. Decide permutation vs combination. Bayes for conditionals.' },
+  { keys:['complex','argument','modulus','de moivre'], topic:'Complex Numbers', formula:'|z| = √(x²+y²)', steps:'Convert to polar for powers. Use De Moivre.' },
+  { keys:['vector','dot product','cross product'], topic:'Vectors', formula:'a·b = |a||b|cosθ , |a×b| = |a||b|sinθ', steps:'Dot for angles/projections. Cross for perpendicular/areas.' }
+];
+function solveDoubt(q) {
+  const t = String(q || '').toLowerCase();
+  const matches = [];
+  for (const entry of SOLVER_KB) {
+    let score = 0;
+    for (const k of entry.keys) if (t.indexOf(k) !== -1) score++;
+    if (score > 0) matches.push({ entry, score });
+  }
+  matches.sort((a,b) => b.score - a.score);
+  const top = matches.slice(0, 2).map(m => m.entry);
+  if (!top.length) {
+    return `<h4>Reasoning Result</h4>No strong concept signature detected.\n\n<b>Universal approach:</b>\n1. List givens with units.\n2. List unknown.\n3. Identify governing principle.\n4. Solve symbolically first.\n5. Check magnitude and units.`;
+  }
+  let html = `<h4>Detected Concept</h4><b>${escapeHtml(top[0].topic)}</b>`;
+  html += `<h4 style="margin-top:16px;">Governing Formula</h4><code>${escapeHtml(top[0].formula)}</code>`;
+  html += `<h4 style="margin-top:16px;">Strategy</h4>${escapeHtml(top[0].steps)}`;
+  if (top[1]) html += `<h4 style="margin-top:16px;">Related</h4><b>${escapeHtml(top[1].topic)}</b> — <code>${escapeHtml(top[1].formula)}</code>`;
+  return html;
+}
+function openSolverModal() {
+  openModal('AI Doubt Solver', `
+    <label class="field-label">Paste your JEE problem</label>
+    <textarea class="text-input" id="solverInput" placeholder="e.g. A projectile is launched with speed 20 m/s at 30 degrees. Find its range."></textarea>
+    <div class="btn-row">
+      <button class="solid-btn" id="solverRun" type="button"><i class="fa-solid fa-bolt"></i> Analyse</button>
+      <button class="outline-btn" id="solverClear" type="button">Clear</button>
+    </div>
+    <div class="answer-box" id="solverOut" style="display:none;"></div>
+  `);
+  $('#solverRun').addEventListener('click', () => {
+    const text = $('#solverInput').value.trim();
+    const out = $('#solverOut');
+    out.style.display = 'block';
+    out.innerHTML = text ? solveDoubt(text) : '<h4>Input Required</h4>Paste a problem first.';
+  });
+  $('#solverClear').addEventListener('click', () => {
+    $('#solverInput').value = '';
+    $('#solverOut').style.display = 'none';
+  });
+}
+
+/* =========================================================
+   14. NEXORA LINK
+   ========================================================= */
+const LINK_STORE_KEY = 'nexora_saved_links';
+function readLinks() {
+  try { const arr = JSON.parse(localStorage.getItem(LINK_STORE_KEY) || '[]'); return Array.isArray(arr) ? arr : []; }
+  catch(e) { return []; }
+}
+function writeLinks(arr) {
+  try { localStorage.setItem(LINK_STORE_KEY, JSON.stringify(arr)); } catch(e){}
+}
+function openNexoraModal() {
+  openModal('Nexora Link', `
+    <label class="field-label">Label</label>
+    <input class="text-input" id="linkLabel" type="text" placeholder="e.g. Rotational Motion Formula Sheet">
+    <label class="field-label" style="margin-top:16px;">URL</label>
+    <input class="text-input" id="linkUrl" type="text" placeholder="https://example.com/resource">
+    <div class="btn-row">
+      <button class="solid-btn" id="linkAdd" type="button"><i class="fa-solid fa-plus"></i> Save Link</button>
+    </div>
+    <label class="field-label" style="margin-top:24px;">Saved Links</label>
+    <div id="linkList"></div>
+  `);
+  renderLinks();
+  $('#linkAdd').addEventListener('click', () => {
+    const label = $('#linkLabel').value.trim() || 'Untitled';
+    let url = $('#linkUrl').value.trim();
+    if (!url) { toast('Enter a URL', 'err'); return; }
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    try { new URL(url); } catch(e) { toast('Invalid URL', 'err'); return; }
+    const links = readLinks();
+    links.unshift({ id: Date.now(), label, url });
+    writeLinks(links);
+    $('#linkLabel').value = ''; $('#linkUrl').value = '';
+    renderLinks();
+    toast('Link saved', 'ok');
+  });
+}
+function renderLinks() {
+  const list = $('#linkList');
+  if (!list) return;
+  const links = readLinks();
+  if (!links.length) { list.innerHTML = '<div class="empty-note">No links saved.</div>'; return; }
+  list.innerHTML = links.map(l =>
+    `<div class="link-row">
+      <div style="min-width:0;">
+        <div style="font-weight:600;margin-bottom:3px;">${escapeHtml(l.label)}</div>
+        <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.url)}</a>
+      </div>
+      <button class="icon-btn" data-remove="${l.id}" type="button"><i class="fa-solid fa-trash"></i></button>
+    </div>`
+  ).join('');
+  list.querySelectorAll('[data-remove]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = Number(btn.dataset.remove);
+      writeLinks(readLinks().filter(x => x.id !== id));
+      renderLinks();
+      toast('Removed', 'ok');
+    });
+  });
+}
+
+/* =========================================================
+   15. COMING SOON
+   ========================================================= */
+function openSoonModal(title, icon, features) {
+  openModal(title, `
+    <div style="text-align:center;padding:12px 0 20px;">
+      <div class="gcard-icon i-pink" style="margin:0 auto 16px;"><i class="fa-solid ${icon}"></i></div>
+      <h3 style="margin:0 0 8px;font-size:19px;">${escapeHtml(title)}</h3>
+      <p style="margin:0;color:#93a8cd;font-size:13px;">Under active development.</p>
+    </div>
+    <div class="kv-list">
+      ${features.map(f => `<div class="kv"><span>${escapeHtml(f)}</span><b>Planned</b></div>`).join('')}
+    </div>
+    <div class="btn-row" style="justify-content:center;">
+      <button class="solid-btn" id="soonClose" type="button">Got it</button>
+    </div>
+  `);
+  $('#soonClose').addEventListener('click', closeModal);
+}
+
+/* =========================================================
+   16. NAME / WARNING / START
+   ========================================================= */
+function openNameModal() {
+  const savedName = localStorage.getItem('nexora_candidate_name') || '';
+  $('#candNameInput').value = savedName;
+  $('#paperNameInput').value = '';
+  $('#dur3h').checked = true;
+  $('#durCustom').checked = false;
+  $('#durH').value = 3;
+  $('#durM').value = 0;
+  $('#nameModal').classList.add('open');
+  setTimeout(() => $('#candNameInput').focus(), 100);
+}
+function closeNameModal() { $('#nameModal').classList.remove('open'); }
+$('#nameCancel').addEventListener('click', closeNameModal);
+$('#nameModal').addEventListener('click', (e) => { if (e.target === $('#nameModal')) closeNameModal(); });
+
+$('#nameContinue').addEventListener('click', () => {
+  const name = $('#candNameInput').value.trim();
+  if (!name) { toast('Enter your name', 'err'); return; }
+  if (name.length > 50) { toast('Name too long', 'err'); return; }
+
+  const useCustom = $('#durCustom').checked;
+  let duration;
+  if (useCustom) {
+    const h = Math.max(0, Math.min(6, parseInt($('#durH').value) || 0));
+    const m = Math.max(0, Math.min(59, parseInt($('#durM').value) || 0));
+    duration = h * 3600 + m * 60;
+    if (duration < 60) { toast('Minimum 1 minute duration', 'err'); return; }
+    if (duration > 6 * 3600) { toast('Maximum 6 hours', 'err'); return; }
+  } else duration = 10800;
+
+  localStorage.setItem('nexora_candidate_name', name);
+  state.candidateName = name;
+  state.duration = duration;
+  state.timeLeft = duration;
+  state.paperName = $('#paperNameInput').value.trim();
+
+  closeNameModal();
+  openWarningModal();
+});
+
+function openWarningModal() {
+  $('#warnDuration').textContent = formatClock(state.duration);
+  $('#agreeInput').value = '';
+  $('#warnStart').disabled = true;
+  $('#warnModal').classList.add('open');
+  setTimeout(() => $('#agreeInput').focus(), 100);
+}
+function closeWarningModal() { $('#warnModal').classList.remove('open'); }
+$('#warnCancel').addEventListener('click', closeWarningModal);
+$('#warnModal').addEventListener('click', (e) => { if (e.target === $('#warnModal')) closeWarningModal(); });
+$('#agreeInput').addEventListener('input', () => {
+  const val = $('#agreeInput').value.trim().toUpperCase();
+  $('#warnStart').disabled = val !== 'I AGREE';
+});
+$('#agreeInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !$('#warnStart').disabled) $('#warnStart').click();
+});
+
+$('#warnStart').addEventListener('click', () => {
+  const el = document.documentElement;
+  try {
+    if (el.requestFullscreen) {
+      const p = el.requestFullscreen();
+      if (p && p.catch) p.catch(() => toast('⚠️ Fullscreen blocked — press F11 manually', 'err'));
+    } else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    else if (el.msRequestFullscreen) el.msRequestFullscreen();
+  } catch (err) { toast('⚠️ Fullscreen unavailable on this device', 'err'); }
+  closeWarningModal();
+  startExam();
+});
+
+/* =========================================================
+   17. TIMER + PROCTORING
+   ========================================================= */
+function updateTimerDisplay() {
+  const el = $('#examTimer');
+  if (!el) return;
+  el.textContent = formatClock(state.timeLeft);
+  el.classList.toggle('low', state.timeLeft <= 300);
+}
+function startTimer() {
+  if (state.timerInterval) clearInterval(state.timerInterval);
+  updateTimerDisplay();
+  state.timerInterval = setInterval(() => {
+    if (state.submitted) return;
+    state.timeLeft--;
+    updateTimerDisplay();
+    if (state.timeLeft <= 0) {
+      state.timeLeft = 0;
+      updateTimerDisplay();
+      clearInterval(state.timerInterval);
+      state.timerInterval = null;
+      submitExam(true);
+    }
+  }, 1000);
+}
+function logProctor(type) {
+  if (!state.examActive || state.submitted) return;
+  state.proctorLog.push({ type, at: new Date().toISOString() });
+}
+window.addEventListener('blur', () => logProctor('window_blur'));
+document.addEventListener('visibilitychange', () => { if (document.hidden) logProctor('tab_switch'); });
+document.addEventListener('fullscreenchange', () => {
+  if (!state.examActive || state.submitted) return;
+  if (!document.fullscreenElement) {
+    state.fullscreenExits++;
+    logProctor('fullscreen_exit');
+    if (state.fullscreenExits >= 3) {
+      toast('⚠️ 3 fullscreen exits — auto-submitting', 'err');
+      setTimeout(() => submitExam(true), 1500);
+    } else {
+      toast(`⚠️ Fullscreen exited (${state.fullscreenExits}/3) — press F11 to return`, 'err');
+    }
+  }
+});
+
+window.addEventListener('beforeunload', (e) => {
+  if (state.examActive && !state.submitted) {
+    e.preventDefault();
+    e.returnValue = 'Your exam is in progress. Are you sure you want to leave?';
+    return e.returnValue;
+  }
+});
+
+/* =========================================================
+   18. EXAM START / PER-QUESTION TIMING
+   ========================================================= */
+function startExam() {
+  if (!state.questions.length) { toast('Load a bank first', 'err'); return; }
+
+  state.currentQIndex = 0;
+  state.userAnswers = {};
+  state.markedQuestions = {};
+  state.visitedQuestions = {};
+  state.timeSpent = {};
+  state.answerHistory = [];
+  state.entryAnswer = null;
+  state.questionEnteredAt = null;
+  state.qTimerIndex = null;
+  state.proctorLog = [];
+  state.fullscreenExits = 0;
+  state.submitted = false;
+  state.results = null;
+  state.examActive = true;
+  state.timeLeft = state.duration;
+  state.examStartAt = Date.now();
+  state.currentTestId = 'NX' + Date.now().toString(36).toUpperCase();
+
+  $('#examTitleLabel').textContent = state.examName;
+  $('#candName').textContent = state.candidateName;
+  $('#qTotalLabel').textContent = state.questions.length;
+  $('#heroName').textContent = state.candidateName;
+
+  showView('exam');
+  startTimer();
+  gotoQuestion(0);
+  renderPalette();
+}
+
+function elapsedExamSeconds() {
+  if (!state.examStartAt) return 0;
+  return Math.round((Date.now() - state.examStartAt) / 1000);
+}
+
+function recordChange(i, from, to) {
+  state.answerHistory.push({
+    i: Number(i),
+    from: from == null ? null : String(from),
+    to: to == null ? null : String(to),
+    at: elapsedExamSeconds()
+  });
+}
+
+function flushQuestionTimer() {
+  if (state.questionEnteredAt == null) return;
+  const idx = state.qTimerIndex;
+  if (idx == null) return;
+  const el = Math.max(0, (Date.now() - state.questionEnteredAt) / 1000);
+  state.timeSpent[idx] = (Number(state.timeSpent[idx]) || 0) + el;
+
+  const q = state.questions[idx];
+  if (q && q.type === 'numerical') {
+    const cur = state.userAnswers[idx];
+    const curN = (cur === undefined || cur === null || String(cur).trim() === '') ? null : String(cur);
+    const entryN = (state.entryAnswer === undefined || state.entryAnswer === null || String(state.entryAnswer).trim() === '') ? null : String(state.entryAnswer);
+    if (curN !== entryN) recordChange(idx, entryN, curN);
+  }
+  state.questionEnteredAt = Date.now();
+}
+
+function gotoQuestion(index) {
+  if (index < 0 || index >= state.questions.length) return;
+  flushQuestionTimer();
+  state.currentQIndex = index;
+  state.qTimerIndex = index;
+  state.questionEnteredAt = Date.now();
+  const cur = state.userAnswers[index];
+  state.entryAnswer = (cur === undefined || cur === null || String(cur).trim() === '') ? null : String(cur);
+  renderQuestion();
+  renderPalette();
+}
+
+function isAnswered(i) {
+  const v = state.userAnswers[i];
+  return v !== undefined && v !== null && String(v).trim() !== '';
+}
+
+function appendImages(container, q) {
+  if (!q.images || !q.images.length) return;
+  q.images.forEach(src => {
+    const wrap = document.createElement('div');
+    wrap.className = 'q-image-wrap';
+    const data = resolveImage(src);
+    if (data) {
+      const img = document.createElement('img');
+      img.src = data;
+      img.className = 'q-image';
+      img.alt = 'Question figure';
+      img.addEventListener('click', () => openImageLightbox(data));
+      wrap.appendChild(img);
+    } else {
+      const miss = document.createElement('div');
+      miss.className = 'q-image-missing';
+      miss.textContent = '[Image Missing] ' + String(src);
+      wrap.appendChild(miss);
+    }
+    container.appendChild(wrap);
+  });
+}
+
+function renderQuestion() {
+  const i = state.currentQIndex;
+  const q = state.questions[i];
+  if (!q) return;
+  state.visitedQuestions[i] = true;
+
+  $('#qNumberLabel').textContent = i + 1;
+  $('#qTotalLabel').textContent = state.questions.length;
+  $('#qSubjectLabel').textContent = q.subject || 'General';
+  $('#qTypeLabel').textContent = (q.type === 'numerical') ? 'Numerical Value Type Question' : 'Multiple Choice Question';
+  $('#qMarksLabel').textContent = `Marks: +${q.marks} / -${q.negative}`;
+
+  const bodyEl = $('#qBody');
+  bodyEl.innerHTML = '';
+  const textDiv = document.createElement('div');
+  textDiv.className = 'q-text';
+  textDiv.innerHTML = formatQuestionText(q.body || '');
+  bodyEl.appendChild(textDiv);
+  appendImages(bodyEl, q);
+
+  const optWrap = $('#qOptions');
+  const numWrap = $('#qNumerical');
+  optWrap.innerHTML = '';
+
+  if (q.type === 'mcq') {
+    optWrap.style.display = 'block';
+    numWrap.style.display = 'none';
+    if (!q.options.length) {
+      const warn = document.createElement('div');
+      warn.style.cssText = 'padding:12px;border:1px dashed #dc3545;background:#fff5f5;color:#dc3545;font-size:13px;';
+      warn.textContent = '⚠️ Options could not be parsed from this question.';
+      optWrap.appendChild(warn);
+    } else {
+      q.options.forEach(opt => {
+        const selected = state.userAnswers[i] === opt.label;
+        const div = document.createElement('div');
+        div.className = 'nta-option' + (selected ? ' selected' : '');
+        div.dataset.label = opt.label;
+        const radio = document.createElement('input');
+        radio.type = 'radio'; radio.name = 'ntaOption'; radio.checked = selected; radio.tabIndex = -1;
+        const lbl = document.createElement('span');
+        lbl.className = 'opt-label'; lbl.textContent = `(${opt.label})`;
+        const txt = document.createElement('span');
+        txt.className = 'opt-text';
+        txt.innerHTML = (!opt.text || !opt.text.trim()) ? '<em style="color:#888;">(see figure)</em>' : formatQuestionText(opt.text);
+        div.appendChild(radio); div.appendChild(lbl); div.appendChild(txt);
+        div.addEventListener('click', () => selectOption(opt.label));
+        optWrap.appendChild(div);
+      });
+    }
+  } else {
+    optWrap.style.display = 'none';
+    numWrap.style.display = 'block';
+    $('#numInput').value = state.userAnswers[i] || '';
+  }
+
+  typesetEls([bodyEl, optWrap]);
+  renderPalette();
+}
+
+function selectOption(label) {
+  const i = state.currentQIndex;
+  const prev = state.userAnswers[i];
+  const prevN = (prev === undefined || prev === null || String(prev).trim() === '') ? null : String(prev);
+  if (prevN !== String(label)) recordChange(i, prevN, String(label));
+  state.userAnswers[i] = label;
+  state.entryAnswer = String(label);
+  $$('#qOptions .nta-option').forEach(el => {
+    const on = el.dataset.label === label;
+    el.classList.toggle('selected', on);
+    const radio = el.querySelector('input');
+    if (radio) radio.checked = on;
+  });
+  renderPalette();
+}
+
+function pressNumKey(key) {
+  const i = state.currentQIndex;
+  let val = state.userAnswers[i] || '';
+  if (key === 'back') val = val.slice(0, -1);
+  else if (key === 'clear') val = '';
+  else if (key === '.') {
+    if (val.indexOf('.') !== -1) return;
+    if (val === '') val = '0';
+    val += '.';
+  } else if (key === '-') { if (val.length > 0) return; val = '-'; }
+  else if (/^[0-9]$/.test(key)) {
+    if (val.replace('-', '').replace('.', '').length >= 12) return;
+    val += key;
+  } else return;
+  state.userAnswers[i] = val;
+  $('#numInput').value = val;
+  renderPalette();
+}
+function buildKeypad() {
+  const kp = $('#numKeypad');
+  kp.innerHTML = '';
+  ['1','2','3','4','5','6','7','8','9','.','0','-'].forEach(k => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'num-key'; b.dataset.key = k; b.textContent = k;
+    kp.appendChild(b);
+  });
+  const back = document.createElement('button');
+  back.type = 'button'; back.className = 'num-key num-key-wide'; back.dataset.key = 'back';
+  back.innerHTML = '<i class="fa-solid fa-delete-left"></i> Backspace';
+  kp.appendChild(back);
+  const clr = document.createElement('button');
+  clr.type = 'button'; clr.className = 'num-key num-key-wide'; clr.dataset.key = 'clear';
+  clr.textContent = 'Clear';
+  kp.appendChild(clr);
+  kp.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-key]');
+    if (btn) pressNumKey(btn.dataset.key);
+  });
+}
+buildKeypad();
+
+function renderPalette() {
+  const grid = $('#paletteGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  state.questions.forEach((q, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pal-btn';
+    btn.textContent = String(i + 1);
+    const answered = isAnswered(i);
+    if (answered) btn.classList.add('answered');
+    if (state.markedQuestions[i]) btn.classList.add('marked');
+    if (!answered && !state.markedQuestions[i] && state.visitedQuestions[i]) btn.classList.add('visited');
+    if (i === state.currentQIndex) btn.classList.add('current');
+    btn.addEventListener('click', () => gotoQuestion(i));
+    grid.appendChild(btn);
+  });
+  let answeredCount = 0, markedCount = 0, notVisited = 0;
+  for (let i = 0; i < state.questions.length; i++) {
+    if (isAnswered(i)) answeredCount++;
+    if (state.markedQuestions[i]) markedCount++;
+    if (!state.visitedQuestions[i]) notVisited++;
+  }
+  const notAnswered = state.questions.length - answeredCount;
+  const counts = $('#paletteCounts');
+  if (counts) counts.innerHTML = `
+    <div>Answered: <b>${answeredCount}</b></div>
+    <div>Not Answered: <b>${notAnswered}</b></div>
+    <div>Marked: <b>${markedCount}</b></div>
+    <div>Not Visited: <b>${notVisited}</b></div>`;
+}
+
+/* NAV */
+$('#btnSaveNext').addEventListener('click', () => {
+  const i = state.currentQIndex;
+  state.visitedQuestions[i] = true;
+  if (i < state.questions.length - 1) gotoQuestion(i + 1);
+  else { renderPalette(); toast('Last question reached', 'ok'); }
+});
+$('#btnPrev').addEventListener('click', () => {
+  if (state.currentQIndex > 0) gotoQuestion(state.currentQIndex - 1);
+  else toast('First question', 'err');
+});
+$('#btnMark').addEventListener('click', () => {
+  const i = state.currentQIndex;
+  if (state.markedQuestions[i]) { delete state.markedQuestions[i]; toast('Mark removed', 'ok'); }
+  else { state.markedQuestions[i] = true; toast('Marked for review', 'ok'); }
+  renderPalette();
+});
+$('#btnClear').addEventListener('click', () => {
+  const i = state.currentQIndex;
+  const prev = state.userAnswers[i];
+  const prevN = (prev === undefined || prev === null || String(prev).trim() === '') ? null : String(prev);
+  if (prevN !== null) recordChange(i, prevN, null);
+  delete state.userAnswers[i];
+  state.entryAnswer = null;
+  renderQuestion();
+  renderPalette();
+  toast('Response cleared', 'ok');
+});
+$('#btnSubmit').addEventListener('click', openSubmitConfirm);
+
+function openSubmitConfirm() {
+  let answeredCount = 0, markedCount = 0;
+  for (let i = 0; i < state.questions.length; i++) {
+    if (isAnswered(i)) answeredCount++;
+    if (state.markedQuestions[i]) markedCount++;
+  }
+  const notAnswered = state.questions.length - answeredCount;
+  const earlyWarning = state.timeLeft > 300
+    ? `<p style="margin:14px 0 0;padding:10px;background:#fff3cd;border:1px solid #ffeaa7;color:#856404;font-size:12px;">
+        ⚠️ You still have <b>${formatClock(state.timeLeft)}</b> remaining. Submitting early is not reversible.
+       </p>` : '';
+  $('#submitSummary').innerHTML = `
+    <div class="sumrow"><span>Total Questions</span><b>${state.questions.length}</b></div>
+    <div class="sumrow"><span>Answered</span><b>${answeredCount}</b></div>
+    <div class="sumrow"><span>Not Answered</span><b>${notAnswered}</b></div>
+    <div class="sumrow"><span>Marked for Review</span><b>${markedCount}</b></div>
+    <div class="sumrow"><span>Time Remaining</span><b>${formatClock(state.timeLeft)}</b></div>
+    ${earlyWarning}
+    <p style="margin:14px 0 0;color:#555;">Are you sure you want to submit? This action cannot be undone.</p>`;
+  $('#submitOverlay').classList.add('open');
+}
+$('#cancelSubmitBtn').addEventListener('click', () => $('#submitOverlay').classList.remove('open'));
+$('#confirmSubmitBtn').addEventListener('click', () => {
+  $('#submitOverlay').classList.remove('open');
+  submitExam(false);
+});
+
+/* =========================================================
+   19. SUBMIT + BUILD RECORD
+   ========================================================= */
+function buildRecord() {
+  const rec = {
+    id: state.currentTestId,
+    name: state.paperName || state.examName,
+    examName: state.examName,
+    candidateName: state.candidateName,
+    date: new Date().toISOString(),
+    duration: state.duration,
+    timeTaken: Math.max(0, state.duration - state.timeLeft),
+    questions: state.questions.map(q => JSON.parse(JSON.stringify(q))),
+    userAnswers: Object.assign({}, state.userAnswers),
+    markedQuestions: Object.assign({}, state.markedQuestions),
+    timeSpent: Object.assign({}, state.timeSpent),
+    answerHistory: state.answerHistory.slice(),
+    proctorLog: state.proctorLog.slice()
+  };
+  rec.stats = quickStats(rec);
+  return rec;
+}
+
+function quickStats(rec) {
+  const qs = rec.questions || [];
+  const ua = rec.userAnswers || {};
+  let correct = 0, wrong = 0, unattempted = 0, score = 0, maxScore = 0;
+  qs.forEach((q, i) => {
+    maxScore += (q.marks || 4);
+    const raw = ua[i];
+    const attempted = raw !== undefined && raw !== null && String(raw).trim() !== '';
+    if (!attempted) { unattempted++; return; }
+    if (isCorrect(q, raw)) { correct++; score += (q.marks || 4); }
+    else { wrong++; score -= (q.negative != null ? q.negative : 1); }
+  });
+  const attempted = correct + wrong;
+  return {
+    total: qs.length, correct, wrong, unattempted, attempted, score, maxScore,
+    accuracy: attempted ? (correct / attempted) * 100 : 0
+  };
+}
+
+function submitExam(auto) {
+  if (state.submitted) return;
+  flushQuestionTimer();
+  state.submitted = true;
+  state.examActive = false;
+  if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+  $('#submitOverlay').classList.remove('open');
+
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch(e){}
+
+  state.results = computeResults();
+  const rec = buildRecord();
+  state.liveRecordId = rec.id;
+
+  const saveRes = savePaperWithFallback(rec);
+  if (!saveRes.ok) toast('⚠️ Storage full — this paper will not be saved', 'err');
+  else if (saveRes.stripped) toast('Paper saved (images omitted — storage limit)', 'ok');
+  else toast('Paper saved to My Papers', 'ok');
+
+  showAnalysis(rec, true);
+  if (auto) toast('Time expired — submitted automatically', 'err');
+}
+
+function computeResults() {
+  const r = {
+    total: state.questions.length,
+    correct: 0, wrong: 0, unattempted: 0, attempted: 0,
+    score: 0, maxScore: 0, accuracy: 0,
+    details: [], weakTopics: {}, subjectStats: {}
+  };
+  state.questions.forEach((q, i) => {
+    r.maxScore += q.marks;
+    const ua = state.userAnswers[i];
+    const attempted = ua !== undefined && ua !== null && String(ua).trim() !== '';
+    let status = 'unattempted';
+    if (attempted) {
+      if (isCorrect(q, ua)) { status = 'correct'; r.correct++; r.score += q.marks; }
+      else { status = 'wrong'; r.wrong++; r.score -= q.negative; }
+    } else r.unattempted++;
+    const subj = q.subject || 'General';
+    if (!r.subjectStats[subj]) r.subjectStats[subj] = { correct:0, wrong:0, unattempted:0, total:0, score:0 };
+    const ss = r.subjectStats[subj];
+    ss.total++; ss[status]++;
+    if (status === 'correct') ss.score += q.marks;
+    if (status === 'wrong') ss.score -= q.negative;
+    if (status === 'wrong') {
+      (q.topicTags || []).forEach(tag => {
+        const k = String(tag).trim();
+        if (k) r.weakTopics[k] = (r.weakTopics[k] || 0) + 1;
+      });
+    }
+    r.details.push({ index:i, question:q, userAnswer: attempted ? String(ua) : null, status });
+  });
+  r.attempted = r.correct + r.wrong;
+  r.accuracy = r.attempted ? (r.correct / r.attempted) * 100 : 0;
+  return r;
+}
+
+/* =========================================================
+   20. ANALYSIS ENGINE
+   ========================================================= */
+const TIME_BUCKETS = [
+  { key:'rush',  label:'Rushed (<25 s)',         test:t => t < 25 },
+  { key:'steady',label:'Steady (25–75 s)',        test:t => t >= 25 && t < 75 },
+  { key:'delib', label:'Deliberate (75–180 s)',   test:t => t >= 75 && t < 180 },
+  { key:'stuck', label:'Stuck (>180 s)',          test:t => t >= 180 }
+];
+
+function analyzeRecord(rec) {
+  rec = rec || {};
+  const qs = rec.questions || [];
+  const ua = rec.userAnswers || {};
+  const ts = rec.timeSpent || {};
+  const hist = rec.answerHistory || [];
+
+  const details = qs.map((q, i) => {
+    const raw = ua[i];
+    const attempted = raw !== undefined && raw !== null && String(raw).trim() !== '';
+    const status = attempted ? (isCorrect(q, raw) ? 'correct' : 'wrong') : 'unattempted';
+    const time = Number(ts[i] || 0) || 0;
+    const changes = hist.filter(h => Number(h.i) === i);
+    return {
+      i, q,
+      ua: attempted ? String(raw) : null,
+      status, time, changes,
+      correctAnswer: q.correctAnswer,
+      subject: q.subject || 'General',
+      topics: (q.topicTags && q.topicTags.length) ? q.topicTags : ['Untagged']
+    };
+  });
+
+  let correct = 0, wrong = 0, unattempted = 0, score = 0, maxScore = 0, totalTime = 0;
+  details.forEach(d => {
+    maxScore += (d.q.marks || 4);
+    totalTime += d.time;
+    if (d.status === 'correct') { correct++; score += (d.q.marks || 4); }
+    else if (d.status === 'wrong') { wrong++; score -= (d.q.negative != null ? d.q.negative : 1); }
+    else unattempted++;
+  });
+  const attempted = correct + wrong;
+
+  // subjects
+  const subjectMap = {};
+  details.forEach(d => {
+    const s = subjectMap[d.subject] || (subjectMap[d.subject] = { name:d.subject, total:0, correct:0, wrong:0, unattempted:0, time:0, score:0 });
+    s.total++; s[d.status]++; s.time += d.time;
+    if (d.status === 'correct') s.score += (d.q.marks || 4);
+    if (d.status === 'wrong') s.score -= (d.q.negative != null ? d.q.negative : 1);
+  });
+
+  // topics
+  const topicMap = {};
+  details.forEach(d => {
+    d.topics.forEach(t => {
+      const o = topicMap[t] || (topicMap[t] = { topic:t, total:0, correct:0, wrong:0, unattempted:0, time:0, score:0, qIdx:[] });
+      o.total++; o[d.status]++; o.time += d.time; o.qIdx.push(d.i);
+      if (d.status === 'correct') o.score += (d.q.marks || 4);
+      if (d.status === 'wrong') o.score -= (d.q.negative != null ? d.q.negative : 1);
+    });
+  });
+  const topics = Object.values(topicMap).sort((a,b) => b.total - a.total);
+
+  // time buckets
+  const buckets = TIME_BUCKETS.map(b => ({ key:b.key, label:b.label, count:0, correct:0, wrong:0, unattempted:0, time:0 }));
+  details.forEach(d => {
+    const b = buckets.find(x => TIME_BUCKETS.find(y => y.key === x.key).test(d.time));
+    if (!b) return;
+    b.count++; b[d.status]++; b.time += d.time;
+  });
+  buckets.forEach(b => {
+    const at = b.correct + b.wrong;
+    b.accuracy = at ? (b.correct / at) * 100 : 0;
+  });
+
+  // answer changes
+  let c2w = 0, w2c = 0, c2c = 0, w2w = 0, toUnans = 0, fromUnans = 0;
+  hist.forEach(h => {
+    const q = qs[h.i];
+    if (!q) return;
+    const hasFrom = h.from !== null && h.from !== undefined && String(h.from).trim() !== '';
+    const hasTo = h.to !== null && h.to !== undefined && String(h.to).trim() !== '';
+    if (!hasTo) { toUnans++; return; }
+    if (!hasFrom) { fromUnans++; return; }
+    const fc = isCorrect(q, h.from);
+    const tc = isCorrect(q, h.to);
+    if (fc && !tc) c2w++;
+    else if (!fc && tc) w2c++;
+    else if (fc && tc) c2c++;
+    else w2w++;
+  });
+  const changes = {
+    total: hist.length, c2w, w2c, c2c, w2w, toUnans, fromUnans,
+    questionsChanged: new Set(hist.map(h => h.i)).size
+  };
+
+  // fatigue: first half vs second half accuracy
+  const mid = Math.ceil(details.length / 2);
+  const halfStats = (arr) => {
+    let c = 0, w = 0;
+    arr.forEach(d => { if (d.status === 'correct') c++; else if (d.status === 'wrong') w++; });
+    const at = c + w;
+    return { c, w, at, accuracy: at ? (c/at)*100 : 0 };
+  };
+  const firstHalf = halfStats(details.slice(0, mid));
+  const secondHalf = halfStats(details.slice(mid));
+
+  // priority list
+  const priority = topics
+    .filter(t => t.wrong > 0 || t.unattempted > 0)
+    .map(t => {
+      const avg = t.total ? t.time / t.total : 0;
+      const severity = t.wrong * 3 + t.unattempted * 1.5 + (avg / 60) * 0.4;
+      return Object.assign({}, t, { avgTime: avg, severity });
+    })
+    .sort((a,b) => b.severity - a.severity)
+    .slice(0, 10);
+
+  const avgTime = attempted ? totalTime / details.length : 0;
+
+  // patterns
+  const patterns = [];
+  if (changes.total >= 3) {
+    if (c2w > w2c && c2w >= 2) {
+      patterns.push({ icon:'fa-shuffle', title:'Overthinking on review',
+        text:`You changed ${c2w} answer(s) from correct to wrong, but only fixed ${w2c}. Your first instinct was more reliable — only change an answer when you find a concrete flaw, not a vague doubt.` });
+    } else if (w2c > c2w && w2c >= 2) {
+      patterns.push({ icon:'fa-check-double', title:'Your review strategy works',
+        text:`You corrected ${w2c} answer(s) during review while breaking only ${c2w}. Keep reserving time for a final review pass.` });
+    }
+  }
+  const rushed = details.filter(d => d.time > 0 && d.time < 20 && d.status !== 'unattempted');
+  if (rushed.length >= 3) {
+    const rw = rushed.filter(d => d.status === 'wrong').length;
+    if (rw / rushed.length >= 0.4) {
+      patterns.push({ icon:'fa-gauge-high', title:'Rushing through questions',
+        text:`${rushed.length} question(s) were answered in under 20 seconds, and ${rw} of them were wrong. Slow down for the first few seconds — read every option before committing.` });
+    }
+  }
+  const stuck = details.filter(d => d.time >= 180);
+  if (stuck.length) {
+    const stuckWrong = stuck.filter(d => d.status !== 'correct').length;
+    patterns.push({ icon:'fa-hourglass-half', title:'Time sinks detected',
+      text:`${stuck.length} question(s) consumed 3+ minutes each (${fmtDur(stuck.reduce((a,d)=>a+d.time,0))} total). ${stuckWrong} of them were not correct. Set a 90-second cap and move on.` });
+  }
+  const conceptGaps = topics.filter(t => t.total >= 2 && t.correct === 0 && t.wrong >= 2);
+  if (conceptGaps.length) {
+    patterns.push({ icon:'fa-triangle-exclamation', title:'Clear concept gaps',
+      text:`Complete misses in: ${conceptGaps.map(t => t.topic).join(', ')}. These are not silly mistakes — the underlying concept needs a full re-read, not more practice.` });
+  }
+  const skippedWithTime = details.filter(d => d.status === 'unattempted' && d.time >= 60);
+  if (skippedWithTime.length) {
+    patterns.push({ icon:'fa-person-walking-arrow-right', title:'Walked away after investing time',
+      text:`${skippedWithTime.length} question(s) were left blank after you spent over a minute on them. If you eliminate 2 options, take the calculated guess — a 50/50 shot beats a guaranteed zero.` });
+  }
+  if (firstHalf.at >= 4 && secondHalf.at >= 4 && (firstHalf.accuracy - secondHalf.accuracy) >= 20) {
+    patterns.push({ icon:'fa-battery-quarter', title:'Stamina drop in later questions',
+      text:`Accuracy fell from ${firstHalf.accuracy.toFixed(0)}% in the first half to ${secondHalf.accuracy.toFixed(0)}% in the second. Practise full-length sittings to build mental endurance.` });
+  }
+  if (attempted > 0 && wrong / attempted >= 0.5) {
+    patterns.push({ icon:'fa-crosshairs', title:'Accuracy is the bottleneck',
+      text:`${(wrong/attempted*100).toFixed(0)}% of your attempted questions were wrong. Negative marking is eating your score — attempt fewer questions with more certainty.` });
+  }
+  if (unattempted / Math.max(1, details.length) >= 0.25 && attempted > 0 && (correct/attempted) >= 0.7) {
+    patterns.push({ icon:'fa-arrow-trend-up', title:'Under-attempting',
+      text:`You skipped ${unattempted} question(s) while your accuracy on attempted ones is ${(correct/attempted*100).toFixed(0)}%. You are leaving easy marks on the table.` });
+  }
+
+  // recommendations
+  const recs = [];
+  priority.slice(0, 4).forEach(t => {
+    const pct = t.total ? Math.round((t.correct / t.total) * 100) : 0;
+    recs.push(`Revise <b>${escapeHtml(t.topic)}</b> — ${t.total} question(s), ${pct}% accuracy, avg ${fmtDur(t.avgTime)}/question. Plan: 25 min theory + 10 focused problems.`);
+  });
+  if (c2w >= 2) recs.push('Before changing an answer, write down the exact reason. If you cannot name the flaw, keep your original response.');
+  if (rushed.length >= 3) recs.push('Adopt a 25-second minimum reading window. Read the question stem twice and scan all four options before selecting.');
+  if (stuck.length >= 2) recs.push('Use a hard 90-second rule per question. If it is not cracking, mark it and return later.');
+  if (skippedWithTime.length >= 2) recs.push('Never leave a question blank after eliminating two options. A calibrated guess is +EV under negative marking.');
+  if (buckets[3] && buckets[3].count >= 2 && buckets[3].accuracy < 40) recs.push('Your long questions are mostly wrong. Build a "skip fast" habit: identify and defer 3–4 time-killer questions per section.');
+  if (firstHalf.accuracy - secondHalf.accuracy >= 20) recs.push('Add one full-length 3-hour sitting per week. Your problem is stamina, not knowledge.');
+  if (!recs.length) recs.push('Balanced attempt with no major red flags. Maintain this strategy and increase question coverage gradually.');
+
+  return {
+    total: details.length, correct, wrong, unattempted, attempted, score, maxScore,
+    accuracy: attempted ? (correct / attempted) * 100 : 0,
+    totalTime, avgTime, details, subjects: Object.values(subjectMap), topics,
+    buckets, changes, firstHalf, secondHalf, priority, patterns, recs
+  };
+}
+
+/* =========================================================
+   21. CHART HELPERS (SVG)
+   ========================================================= */
+function timeChartSVG(details) {
+  const n = details.length;
+  if (!n) return '';
+  const W = 820, H = 230, padL = 46, padR = 14, padT = 16, padB = 40;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const maxT = Math.max(1, ...details.map(d => d.time));
+  const step = plotW / n;
+  const bw = Math.max(2, Math.min(24, step * 0.68));
+  let out = '';
+  // gridlines
+  for (let g = 0; g <= 3; g++) {
+    const y = padT + plotH - (g / 3) * plotH;
+    out += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W-padR}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.08)" stroke-width="1"/>`;
+    const val = Math.round((g / 3) * maxT);
+    out += `<text x="${padL-8}" y="${(y+3).toFixed(1)}" font-size="9" fill="#7c8fb5" text-anchor="end">${val}s</text>`;
+  }
+  const skip = Math.ceil(n / 28);
+  details.forEach((d, i) => {
+    const h = Math.max(1.5, (d.time / maxT) * plotH);
+    const x = padL + i * step + (step - bw) / 2;
+    const y = padT + plotH - h;
+    const color = d.status === 'correct' ? '#34d399' : d.status === 'wrong' ? '#f87171' : '#94a3b8';
+    out += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${color}" rx="1.5"><title>Q${i+1}: ${fmtDur(d.time)} — ${d.status}</title></rect>`;
+    if (i % skip === 0 || i === n - 1) {
+      out += `<text x="${(x + bw/2).toFixed(1)}" y="${H-20}" font-size="8.5" fill="#8ea0c4" text-anchor="middle">${i+1}</text>`;
+    }
+  });
+  out += `<text x="${padL}" y="${H-4}" font-size="9" fill="#63779c">Question number</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;min-width:420px;">${out}</svg>`;
+}
+
+function progressChartSVG(papers) {
+  const list = (papers || []).slice().sort((a, b) => new Date(a.date) - new Date(b.date));
+  if (list.length < 2) return '<div class="empty-note">Save at least 2 papers to see your progress trend.</div>';
+  const W = 820, H = 250, padL = 46, padR = 16, padT = 18, padB = 42;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const pts = list.map((p, i) => {
+    const st = p.stats || quickStats(p);
+    const scorePct = st.maxScore ? (st.score / st.maxScore) * 100 : 0;
+    return {
+      i,
+      name: p.name || p.examName || ('Paper ' + (i+1)),
+      date: p.date,
+      scorePct: Math.max(0, scorePct),
+      accuracy: st.accuracy || 0
+    };
+  });
+  const xOf = i => padL + (pts.length === 1 ? plotW / 2 : (i / (pts.length - 1)) * plotW);
+  const yOf = v => padT + plotH - (Math.max(0, Math.min(100, v)) / 100) * plotH;
+
+  let out = '';
+  for (let g = 0; g <= 4; g++) {
+    const v = g * 25;
+    const y = yOf(v);
+    out += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W-padR}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.08)"/>`;
+    out += `<text x="${padL-8}" y="${(y+3).toFixed(1)}" font-size="9" fill="#7c8fb5" text-anchor="end">${v}%</text>`;
+  }
+  const line = (key, color) => {
+    const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(p[key]).toFixed(1)}`).join(' ');
+    return `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+  };
+  out += line('scorePct', '#7dd3fc');
+  out += line('accuracy', '#6ee7b7');
+  pts.forEach((p, i) => {
+    out += `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(p.scorePct).toFixed(1)}" r="3.6" fill="#0b1220" stroke="#7dd3fc" stroke-width="2"><title>${escapeHtml(p.name)} — Score ${p.scorePct.toFixed(1)}%</title></circle>`;
+    out += `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(p.accuracy).toFixed(1)}" r="3.6" fill="#0b1220" stroke="#6ee7b7" stroke-width="2"><title>${escapeHtml(p.name)} — Accuracy ${p.accuracy.toFixed(1)}%</title></circle>`;
+    if (pts.length <= 12 || i % Math.ceil(pts.length / 12) === 0) {
+      out += `<text x="${xOf(i).toFixed(1)}" y="${H-22}" font-size="8.5" fill="#8ea0c4" text-anchor="middle">${i+1}</text>`;
+    }
+  });
+  out += `<text x="${padL}" y="${H-6}" font-size="9" fill="#63779c">Attempt order</text>`;
+  out += `<circle cx="${W-190}" cy="${H-24}" r="4" fill="#7dd3fc"/><text x="${W-180}" y="${H-20}" font-size="9.5" fill="#8ea0c4">Score %</text>`;
+  out += `<circle cx="${W-110}" cy="${H-24}" r="4" fill="#6ee7b7"/><text x="${W-100}" y="${H-20}" font-size="9.5" fill="#8ea0c4">Accuracy %</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;min-width:420px;">${out}</svg>`;
+}
+
+/* =========================================================
+   22. ANALYSIS RENDER
+   ========================================================= */
+function showAnalysis(rec, isFresh) {
+  state.activeRecord = rec;
+  renderAnalysis(rec, isFresh);
+  showView('analytics');
+}
+
+function renderAnalysis(rec, isFresh) {
+  const A = analyzeRecord(rec);
+  const root = $('#analyticsRoot');
+
+  const dateStr = new Date(rec.date).toLocaleString();
+
+  // stat cards
+  const statCards = `
+    <div class="stat-card"><div class="lbl">Total Score</div><div class="val v-blue">${A.score}</div><div class="sub">out of ${A.maxScore}</div></div>
+    <div class="stat-card"><div class="lbl">Accuracy</div><div class="val v-amber">${A.accuracy.toFixed(1)}%</div><div class="sub">${A.attempted} attempted</div></div>
+    <div class="stat-card"><div class="lbl">Correct</div><div class="val v-green">${A.correct}</div><div class="sub">+4 each</div></div>
+    <div class="stat-card"><div class="lbl">Incorrect</div><div class="val v-red">${A.wrong}</div><div class="sub">-1 each</div></div>
+    <div class="stat-card"><div class="lbl">Unattempted</div><div class="val v-white">${A.unattempted}</div><div class="sub">0 marks</div></div>
+    <div class="stat-card"><div class="lbl">Time Used</div><div class="val v-purple">${formatClock(A.totalTime)}</div><div class="sub">avg ${fmtDur(A.avgTime)}/Q</div></div>
+    <div class="stat-card"><div class="lbl">Answer Changes</div><div class="val v-amber">${A.changes.total}</div><div class="sub">${A.changes.questionsChanged} question(s)</div></div>
+  `;
+
+  // question table
+  const qRows = A.details.map(d => {
+    const st = d.status === 'correct' ? '<span class="pill-tag ok">Correct</span>'
+             : d.status === 'wrong' ? '<span class="pill-tag bad">Wrong</span>'
+             : '<span class="pill-tag skip">Skipped</span>';
+    const chg = d.changes.length ? String(d.changes.length) : '—';
+    return `<tr>
+      <td><b>${d.i + 1}</b></td>
+      <td>${escapeHtml(d.subject)}</td>
+      <td>${escapeHtml(d.topics.join(', '))}</td>
+      <td style="white-space:nowrap">${fmtDur(d.time)}</td>
+      <td>${st}</td>
+      <td>${escapeHtml(d.ua === null ? '—' : d.ua)}</td>
+      <td>${escapeHtml(d.correctAnswer === '' ? '—' : d.correctAnswer)}</td>
+      <td>${chg}</td>
+    </tr>`;
+  }).join('');
+
+  // subject table
+  const subjRows = A.subjects.map(s => `
+    <tr>
+      <td><b>${escapeHtml(s.name)}</b></td>
+      <td>${s.total}</td>
+      <td style="color:#6ee7b7;">${s.correct}</td>
+      <td style="color:#fca5a5;">${s.wrong}</td>
+      <td style="color:#94a3b8;">${s.unattempted}</td>
+      <td>${fmtDur(s.time)}</td>
+      <td><b>${s.score}</b></td>
+    </tr>`).join('');
+
+  // concept table
+  const topicRows = A.topics.map(t => {
+    const pct = t.total ? (t.correct / t.total) * 100 : 0;
+    const color = pct >= 75 ? '#6ee7b7' : pct >= 40 ? '#fcd34d' : '#fca5a5';
+    return `<tr>
+      <td><b>${escapeHtml(t.topic)}</b></td>
+      <td>${t.total}</td>
+      <td style="color:#6ee7b7;">${t.correct}</td>
+      <td style="color:#fca5a5;">${t.wrong}</td>
+      <td style="color:#94a3b8;">${t.unattempted}</td>
+      <td>${fmtDur(t.total ? t.time / t.total : 0)}</td>
+      <td style="color:${color};font-weight:700;">${pct.toFixed(0)}%</td>
+    </tr>`;
+  }).join('');
+
+  // buckets
+  const bucketRows = A.buckets.map(b => {
+    const accColor = b.accuracy >= 70 ? '#6ee7b7' : b.accuracy >= 40 ? '#fcd34d' : '#fca5a5';
+    return `<tr>
+      <td><b>${escapeHtml(b.label)}</b></td>
+      <td>${b.count}</td>
+      <td style="color:#6ee7b7;">${b.correct}</td>
+      <td style="color:#fca5a5;">${b.wrong}</td>
+      <td style="color:#94a3b8;">${b.unattempted}</td>
+      <td style="color:${accColor};font-weight:700;">${b.count ? b.accuracy.toFixed(0) + '%' : '—'}</td>
+    </tr>`;
+  }).join('');
+
+  // priority
+  const priorityHtml = A.priority.length
+    ? A.priority.map((t, idx) => {
+        const pct = t.total ? Math.round((t.correct / t.total) * 100) : 0;
+        const barW = Math.min(100, t.severity * 8);
+        return `<div class="priority-row">
+          <div class="pr-num">${idx + 1}</div>
+          <div class="pr-body">
+            <b>${escapeHtml(t.topic)}</b>
+            <span>${t.total} Q · ${t.wrong} wrong · ${t.unattempted} skipped · avg ${fmtDur(t.avgTime)}/Q</span>
+          </div>
+          <div class="pr-bar"><i style="width:${barW}%"></i></div>
+        </div>`;
+      }).join('')
+    : '<div class="empty-note"><i class="fa-solid fa-circle-check"></i> No weak concepts — excellent work!</div>';
+
+  // patterns
+  const patternsHtml = A.patterns.length
+    ? A.patterns.map(p => `<div class="pattern-card">
+        <div class="pc-icon"><i class="fa-solid ${p.icon}"></i></div>
+        <div><h4>${escapeHtml(p.title)}</h4><p>${p.text}</p></div>
+      </div>`).join('')
+    : '<div class="empty-note"><i class="fa-solid fa-circle-check"></i> No mistake patterns detected. Clean attempt.</div>';
+
+  // recommendations
+  const recsHtml = A.recs.map(r => `<div class="rec-item"><i class="fa-solid fa-lightbulb"></i><div>${r}</div></div>`).join('');
+
+  // proctor
+  const plog = rec.proctorLog || [];
+  const ts = plog.filter(l => l.type === 'tab_switch').length;
+  const bl = plog.filter(l => l.type === 'window_blur').length;
+  const fs = plog.filter(l => l.type === 'fullscreen_exit').length;
+  const f11 = plog.filter(l => l.type === 'f11_press').length;
+  const proctorTotal = ts + bl + fs + f11;
+  const proctorHtml = proctorTotal
+    ? `<div class="badge-wrap">
+        <span class="topic-badge" style="color:#fcd34d;background:rgba(245,158,11,.16);border-color:rgba(252,211,77,.42);"><i class="fa-solid fa-eye"></i> Tab switches: ${ts}</span>
+        <span class="topic-badge" style="color:#fcd34d;background:rgba(245,158,11,.16);border-color:rgba(252,211,77,.42);"><i class="fa-solid fa-window-restore"></i> Blurs: ${bl}</span>
+        <span class="topic-badge" style="color:#fcd34d;background:rgba(245,158,11,.16);border-color:rgba(252,211,77,.42);"><i class="fa-solid fa-expand"></i> Fullscreen exits: ${fs}</span>
+        <span class="topic-badge" style="color:#fcd34d;background:rgba(245,158,11,.16);border-color:rgba(252,211,77,.42);"><i class="fa-solid fa-keyboard"></i> F11 presses: ${f11}</span>
+      </div>`
+    : '<div class="empty-note"><i class="fa-solid fa-circle-check"></i> No proctoring events recorded.</div>';
+
+  // progress
+  const allPapers = loadPapers();
+  const progressHtml = progressChartSVG(allPapers);
+
+  root.innerHTML = `
+    <div class="ana-head">
+      <div style="min-width:0;">
+        <h1>Post-Exam Analysis</h1>
+        <div class="name-edit-row">
+          <input class="name-edit-input" id="anaTestName" value="${escapeHtml(rec.name || rec.examName)}" maxlength="60" aria-label="Paper name">
+          <button class="mini-btn" id="anaSaveName" type="button"><i class="fa-solid fa-pen"></i> Save Name</button>
+        </div>
+        <p>${escapeHtml(rec.candidateName)} · ${escapeHtml(rec.examName)} · ${escapeHtml(dateStr)}</p>
+      </div>
+      <div class="btn-row" style="margin:0;">
+        <button class="outline-btn" id="anaBack" type="button"><i class="fa-solid fa-house"></i> Dashboard</button>
+        <button class="mini-btn danger" id="anaDelete" type="button"><i class="fa-solid fa-trash"></i> Delete</button>
+      </div>
+    </div>
+
+    <div class="stat-grid">${statCards}</div>
+
+    <div class="panel">
+      <h2>Time Distribution</h2>
+      <p class="desc">Seconds spent on each question. Green = correct, red = wrong, grey = skipped.</p>
+      <div class="chart-box">${timeChartSVG(A.details)}</div>
+      <div class="tbl-wrap" style="margin-top:16px;max-height:none;">
+        <table class="data-table">
+          <thead><tr><th>Pace Band</th><th>Questions</th><th>Correct</th><th>Wrong</th><th>Skipped</th><th>Accuracy</th></tr></thead>
+          <tbody>${bucketRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Question-by-Question Breakdown</h2>
+      <p class="desc">Every question with your time, answer, and number of changes.</p>
+      <div class="tbl-wrap">
+        <table class="data-table">
+          <thead><tr><th>#</th><th>Subject</th><th>Concept</th><th>Time</th><th>Status</th><th>Your Ans</th><th>Correct</th><th>Changes</th></tr></thead>
+          <tbody>${qRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Concept-wise Breakdown</h2>
+      <p class="desc">Aggregated accuracy and time per topic tag.</p>
+      <div class="tbl-wrap" style="max-height:none;">
+        <table class="data-table">
+          <thead><tr><th>Concept</th><th>Total</th><th>Correct</th><th>Wrong</th><th>Skipped</th><th>Avg Time</th><th>Accuracy</th></tr></thead>
+          <tbody>${topicRows || '<tr><td colspan="7">No topics tagged.</td></tr>'}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Subject Breakdown</h2>
+      <p class="desc">Score distribution across every subject.</p>
+      <div class="tbl-wrap" style="max-height:none;">
+        <table class="data-table">
+          <thead><tr><th>Subject</th><th>Total</th><th>Correct</th><th>Wrong</th><th>Skipped</th><th>Time</th><th>Score</th></tr></thead>
+          <tbody>${subjRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Priority Fix List</h2>
+      <p class="desc">Ranked by severity: wrong answers, skipped questions, and time invested.</p>
+      ${priorityHtml}
+    </div>
+
+    <div class="panel">
+      <h2>Mistake Pattern Detection</h2>
+      <p class="desc">Heuristic behavioural analysis derived from your attempt.</p>
+      ${patternsHtml}
+    </div>
+
+    <div class="panel">
+      <h2>Recommendations</h2>
+      <p class="desc">What to do before your next mock.</p>
+      ${recsHtml}
+    </div>
+
+    <div class="panel">
+      <h2>Improvement Tracker</h2>
+      <p class="desc">Your score % and accuracy across all saved attempts.</p>
+      <div class="chart-box">${progressHtml}</div>
+    </div>
+
+    <div class="panel">
+      <h2>Answer Change History</h2>
+      <p class="desc">${A.changes.total} change(s) across ${A.changes.questionsChanged} question(s) · ${A.changes.c2w} correct→wrong · ${A.changes.w2c} wrong→correct · ${A.changes.toUnans} cleared.</p>
+      ${renderChangeHistory(rec)}
+    </div>
+
+    <div class="panel">
+      <h2>Proctoring Summary</h2>
+      <p class="desc">Silent background monitoring during the test.</p>
+      ${proctorHtml}
+    </div>
+
+    <div class="panel">
+      <h2>Detailed Review</h2>
+      <p class="desc">Every question with the correct answer.</p>
+      ${renderReviewList(A)}
+    </div>
+
+    <div class="panel">
+      <h2>Export Reports</h2>
+      <p class="desc">Generate a multi-page full analysis PDF or a one-page scorecard.</p>
+      <div class="btn-row">
+        <button class="solid-btn" id="btnFullPdf" type="button"><i class="fa-solid fa-file-lines"></i> Full Analysis PDF</button>
+        <button class="solid-btn" id="btnScorecardPdf" type="button" style="background:linear-gradient(135deg,#86efac,#a5b4fc 60%,#d8b4fe);"><i class="fa-solid fa-file-pdf"></i> Scorecard PDF</button>
+        <button class="outline-btn" id="btnRetake" type="button"><i class="fa-solid fa-rotate-right"></i> Retake</button>
+      </div>
+    </div>
+  `;
+
+  // listeners
+  $('#anaBack').addEventListener('click', () => showView('dashboard'));
+  $('#anaSaveName').addEventListener('click', () => {
+    const newName = $('#anaTestName').value.trim();
+    if (!newName) { toast('Name cannot be empty', 'err'); return; }
+    rec.name = newName;
+    savePaperWithFallback(rec);
+    toast('Paper name updated', 'ok');
+    renderPapers();
+  });
+  $('#anaDelete').addEventListener('click', () => {
+    if (!confirm('Delete this paper permanently?')) return;
+    deletePaper(rec.id);
+    toast('Paper deleted', 'ok');
+    state.activeRecord = null;
+    showView('dashboard');
+  });
+  $('#btnRetake').addEventListener('click', () => {
+    showView('dashboard');
+    openNameModal();
+  });
+  $('#btnFullPdf').addEventListener('click', () => generateFullAnalysisPDF(rec));
+  $('#btnScorecardPdf').addEventListener('click', () => generateScorecardPDF(rec));
+
+  typesetEls([root]);
+}
+
+function renderChangeHistory(rec) {
+  const hist = (rec.answerHistory || []).slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+  if (!hist.length) return '<div class="empty-note"><i class="fa-solid fa-circle-check"></i> No answer changes were made.</div>';
+  const rows = hist.map(h => {
+    const q = rec.questions[h.i];
+    const fromTxt = (h.from === null || h.from === undefined || String(h.from).trim() === '') ? '(blank)' : String(h.from);
+    const toTxt = (h.to === null || h.to === undefined || String(h.to).trim() === '') ? '(cleared)' : String(h.to);
+    let verdict = '<span class="pill-tag skip">neutral</span>';
+    if (q && h.from != null && h.to != null) {
+      const fc = isCorrect(q, h.from), tc = isCorrect(q, h.to);
+      if (fc && !tc) verdict = '<span class="pill-tag bad">correct → wrong</span>';
+      else if (!fc && tc) verdict = '<span class="pill-tag ok">wrong → correct</span>';
+      else if (fc && tc) verdict = '<span class="pill-tag ok">correct → correct</span>';
+      else verdict = '<span class="pill-tag bad">wrong → wrong</span>';
+    }
+    return `<tr>
+      <td><b>Q${Number(h.i) + 1}</b></td>
+      <td>${escapeHtml(fromTxt)}</td>
+      <td>${escapeHtml(toTxt)}</td>
+      <td>${verdict}</td>
+      <td>${formatClock(h.at || 0)}</td>
+    </tr>`;
+  }).join('');
+  return `<div class="tbl-wrap"><table class="data-table">
+    <thead><tr><th>Question</th><th>From</th><th>To</th><th>Verdict</th><th>At</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div>`;
+}
+
+function renderReviewList(A) {
+  return A.details.map(d => {
+    const q = d.q;
+    let statusTag;
+    if (d.status === 'correct') statusTag = '<span class="pill-tag ok">Correct</span>';
+    else if (d.status === 'wrong') statusTag = '<span class="pill-tag bad">Incorrect</span>';
+    else statusTag = '<span class="pill-tag skip">Unattempted</span>';
+
+    let optsHtml = '';
+    if (q.type === 'mcq' && q.options && q.options.length) {
+      optsHtml = '<div class="review-opts">' + q.options.map(o => {
+        let cls = 'review-opt';
+        if (o.label === q.correctAnswer) cls += ' correct';
+        else if (d.ua && o.label === String(d.ua).toUpperCase()) cls += ' wrong';
+        const text = (!o.text || !o.text.trim()) ? '<em>(see figure)</em>' : formatQuestionText(o.text);
+        return `<div class="${cls}">(${escapeHtml(o.label)}) ${text}</div>`;
+      }).join('') + '</div>';
+    }
+    const imgHtml = (q.images || []).map(src => {
+      const data = resolveImage(src);
+      return data
+        ? `<div style="margin:10px 0;"><img src="${data}" style="max-width:100%;max-height:240px;border-radius:10px;border:1px solid rgba(255,255,255,.14);cursor:zoom-in;" onclick="window.__nexoraZoom(this.src)"></div>`
+        : `<div style="margin:10px 0;color:#fca5a5;font-size:12px;">[Image Missing] ${escapeHtml(src)}</div>`;
+    }).join('');
+    const correctText = escapeHtml(q.correctAnswer || '—');
+    const userText = d.ua !== null ? escapeHtml(d.ua) : '<span style="color:#94a3b8;font-weight:700;">Not Attempted</span>';
+    return `<div class="review-item" style="border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035);border-radius:16px;padding:18px 20px;margin-bottom:14px;">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;font-weight:700;">
+        <span style="color:#7dd3fc;">Q${d.i + 1}</span>
+        ${statusTag}
+        <span class="pill-tag" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#b9cdf0;">${escapeHtml(d.subject)}</span>
+        <span class="pill-tag" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#b9cdf0;">${q.type === 'mcq' ? 'MCQ' : 'Numerical'}</span>
+        <span class="pill-tag" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#b9cdf0;">${fmtDur(d.time)}</span>
+      </div>
+      <div style="font-size:14px;line-height:1.7;color:#e2ebfa;margin-bottom:12px;">${formatQuestionText(q.body || '')}</div>
+      ${imgHtml}
+      ${optsHtml}
+      <div style="margin-top:12px;font-size:13px;display:flex;gap:18px;flex-wrap:wrap;">
+        <span>Correct: <b style="color:#6ee7b7;">${correctText}</b></span>
+        <span>Your Answer: ${d.ua !== null ? `<b style="color:#fca5a5;">${userText}</b>` : userText}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* =========================================================
+   23. SAVED PAPERS LIST
+   ========================================================= */
+function renderPapers() {
+  const grid = $('#papersGrid');
+  if (!grid) return;
+  const papers = loadPapers();
+  const progressPanel = $('#progressPanel');
+  const progressBox = $('#progressChartBox');
+
+  if (papers.length >= 2) {
+    progressPanel.style.display = 'block';
+    progressBox.innerHTML = progressChartSVG(papers);
+  } else {
+    progressPanel.style.display = 'none';
+  }
+
+  if (!papers.length) {
+    grid.innerHTML = `<div class="empty-note" style="grid-column:1/-1;">
+      <i class="fa-solid fa-folder-open"></i> No saved papers yet. Finish a test and it will appear here automatically with full analysis.
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = papers.map(p => {
+    const st = p.stats || quickStats(p);
+    const d = new Date(p.date);
+    const accColor = st.accuracy >= 70 ? '#6ee7b7' : st.accuracy >= 40 ? '#fcd34d' : '#fca5a5';
+    return `<div class="paper-card" data-id="${escapeHtml(p.id)}">
+      <div>
+        <div class="pc-title">${escapeHtml(p.name || p.examName)}</div>
+        <div class="pc-meta">${escapeHtml(p.candidateName)} · ${escapeHtml(d.toLocaleDateString())} ${escapeHtml(d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}))}</div>
+      </div>
+      <div class="pc-stats">
+        <div class="pc-stat"><b style="color:#7dd3fc;">${st.score}<span style="font-size:11px;color:#7c8fb5;">/${st.maxScore}</span></b><span>Score</span></div>
+        <div class="pc-stat"><b style="color:${accColor};">${st.accuracy.toFixed(0)}%</b><span>Accuracy</span></div>
+        <div class="pc-stat"><b style="color:#6ee7b7;">${st.correct}</b><span>Correct</span></div>
+        <div class="pc-stat"><b style="color:#fca5a5;">${st.wrong}</b><span>Wrong</span></div>
+      </div>
+      <div class="paper-actions">
+        <button class="mini-btn" data-act="open" type="button" style="background:linear-gradient(135deg,#7dd3fc,#a5b4fc);color:#06101f;border:none;"><i class="fa-solid fa-chart-line"></i> Analysis</button>
+        <button class="mini-btn" data-act="rename" type="button"><i class="fa-solid fa-pen"></i> Rename</button>
+        <button class="mini-btn danger" data-act="delete" type="button"><i class="fa-solid fa-trash"></i></button>
+      </div>
+    </div>`;
+  }).join('');
+
+  grid.querySelectorAll('.paper-card').forEach(card => {
+    const id = card.dataset.id;
+    card.querySelectorAll('[data-act]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const act = btn.dataset.act;
+        if (act === 'open') {
+          const rec = getPaper(id);
+          if (rec) showAnalysis(rec, false);
+          else toast('Paper not found', 'err');
+        } else if (act === 'rename') {
+          openRenameModal(id);
+        } else if (act === 'delete') {
+          if (!confirm('Delete this paper permanently?')) return;
+          deletePaper(id);
+          renderPapers();
+          toast('Paper deleted', 'ok');
+        }
+      });
+    });
+    card.addEventListener('click', () => {
+      const rec = getPaper(id);
+      if (rec) showAnalysis(rec, false);
+    });
+  });
+}
+
+function openRenameModal(id) {
+  const rec = getPaper(id);
+  if (!rec) return;
+  openModal('Rename Paper', `
+    <label class="field-label">Paper Name</label>
+    <input class="text-input" id="renameInput" type="text" maxlength="60" value="${escapeHtml(rec.name || rec.examName)}">
+    <label class="field-label" style="margin-top:16px;">Candidate Name</label>
+    <input class="text-input" id="renameCand" type="text" maxlength="50" value="${escapeHtml(rec.candidateName)}">
+    <div class="btn-row" style="justify-content:flex-end;margin-top:22px;">
+      <button class="outline-btn" id="renameCancel" type="button">Cancel</button>
+      <button class="solid-btn" id="renameSave" type="button"><i class="fa-solid fa-check"></i> Save</button>
+    </div>
+  `);
+  $('#renameCancel').addEventListener('click', closeModal);
+  $('#renameSave').addEventListener('click', () => {
+    const nn = $('#renameInput').value.trim();
+    const nc = $('#renameCand').value.trim();
+    if (!nn) { toast('Paper name cannot be empty', 'err'); return; }
+    rec.name = nn;
+    if (nc) rec.candidateName = nc;
+    savePaperWithFallback(rec);
+    closeModal();
+    renderPapers();
+    if (state.activeRecord && state.activeRecord.id === id) renderAnalysis(rec, false);
+    toast('Saved', 'ok');
+  });
+}
+
+/* =========================================================
+   24. PDF WRITER
+   ========================================================= */
+const PDF_BLUE = [10/255, 47/255, 90/255];
+const PDF_YELLOW = [241/255, 196/255, 15/255];
+const PDF_PAGE_W = 595.28;
+const PDF_PAGE_H = 841.89;
+const PDF_MARGIN = 45;
+
+function sanitizePdf(s) {
+  return String(s == null ? '' : s)
+    .replace(/[^\x00-\x7F]/g, '')
+    .replace(/\r/g, '')
+    .replace(/\t/g, '    ');
+}
+function truncPdf(s, n) {
+  s = sanitizePdf(s);
+  return s.length > n ? s.slice(0, n - 1) + '...' : s;
+}
+function wrapLines(text, font, size, maxWidth) {
+  const out = [];
+  const paragraphs = String(text).split('\n');
+  for (const para of paragraphs) {
+    if (para.trim() === '') { out.push(''); continue; }
+    const words = para.split(/\s+/).filter(w => w.length > 0);
+    let line = '';
+    for (let wi = 0; wi < words.length; wi++) {
+      let word = words[wi];
+      const test = line ? line + ' ' + word : word;
+      let width = 0;
+      try { width = font.widthOfTextAtSize(test, size); }
+      catch(e) { width = test.length * size * 0.52; }
+      if (width > maxWidth && line) {
+        out.push(line);
+        line = '';
+        let guard = 0;
+        while (word.length > 0 && guard < 500) {
+          let chunk = '', ci = 0;
+          while (ci < word.length) {
+            const next = chunk + word[ci];
+            let cw = 0;
+            try { cw = font.widthOfTextAtSize(next, size); }
+            catch(e) { cw = next.length * size * 0.52; }
+            if (cw > maxWidth && chunk.length > 0) break;
+            chunk = next; ci++;
+          }
+          if (ci >= word.length) { line = chunk; word = ''; }
+          else { out.push(chunk); word = word.slice(ci); }
+          guard++;
+        }
+      } else line = test;
+    }
+    if (line) out.push(line);
+  }
+  return out.length ? out : [''];
+}
+
+function createWriter(doc, font, bold, rgb) {
+  const W = {
+    doc, font, bold, rgb,
+    page: null, y: 0,
+    PW: PDF_PAGE_W, PH: PDF_PAGE_H,
+    M: PDF_MARGIN,
+    maxW: PDF_PAGE_W - PDF_MARGIN * 2,
+    newPage() {
+      W.page = doc.addPage([PDF_PAGE_W, PDF_PAGE_H]);
+      W.y = PDF_PAGE_H - PDF_MARGIN;
+      return W.page;
+    },
+    ensure(space) { if (!W.page || (W.y - space) < PDF_MARGIN) W.newPage(); },
+    headerBand(title, subtitle) {
+      W.newPage();
+      W.page.drawRectangle({ x:0, y:PDF_PAGE_H-92, width:PDF_PAGE_W, height:92, color: rgb(PDF_BLUE[0], PDF_BLUE[1], PDF_BLUE[2]) });
+      W.page.drawRectangle({ x:0, y:PDF_PAGE_H-97, width:PDF_PAGE_W, height:5, color: rgb(PDF_YELLOW[0], PDF_YELLOW[1], PDF_YELLOW[2]) });
+      W.page.drawText(sanitizePdf(title), { x:PDF_MARGIN, y:PDF_PAGE_H-44, size:19, font:bold, color:rgb(1,1,1) });
+      W.page.drawText(sanitizePdf(subtitle), { x:PDF_MARGIN, y:PDF_PAGE_H-70, size:10, font:font, color:rgb(0.83,0.89,0.97) });
+      W.y = PDF_PAGE_H - 122;
+    },
+    sectionTitle(str) {
+      W.ensure(34);
+      W.page.drawRectangle({ x:PDF_MARGIN, y:W.y-3, width:4, height:14, color: rgb(PDF_YELLOW[0],PDF_YELLOW[1],PDF_YELLOW[2]) });
+      W.page.drawText(sanitizePdf(str), { x:PDF_MARGIN+12, y:W.y, size:12.5, font:bold, color: rgb(PDF_BLUE[0],PDF_BLUE[1],PDF_BLUE[2]) });
+      W.y -= 20;
+    },
+    line(str, opts) {
+      opts = opts || {};
+      const size = opts.size || 11;
+      const f = opts.bold ? bold : font;
+      const color = opts.color || rgb(0.1,0.1,0.1);
+      const indent = opts.indent || 0;
+      const gap = opts.gap != null ? opts.gap : 1.45;
+      W.ensure(size * gap);
+      W.page.drawText(sanitizePdf(str), { x:PDF_MARGIN+indent, y:W.y-size, size, font:f, color });
+      W.y -= size * gap;
+    },
+    para(str, opts) {
+      opts = opts || {};
+      const size = opts.size || 11;
+      const f = opts.bold ? bold : font;
+      const color = opts.color || rgb(0.1,0.1,0.1);
+      const indent = opts.indent || 0;
+      const gap = opts.gap != null ? opts.gap : 1.45;
+      const lines = wrapLines(sanitizePdf(str), f, size, W.maxW - indent);
+      for (const ln of lines) {
+        W.ensure(size * gap);
+        if (ln !== '') W.page.drawText(ln, { x:PDF_MARGIN+indent, y:W.y-size, size, font:f, color });
+        W.y -= size * gap;
+      }
+    },
+    tableRow(cells, widths, opts) {
+      opts = opts || {};
+      const size = opts.size || 10;
+      const f = opts.bold ? bold : font;
+      const color = opts.color || rgb(0.14,0.14,0.14);
+      const totalW = widths.reduce((a,b) => a+b, 0);
+      W.ensure(22);
+      if (opts.header) {
+        W.page.drawRectangle({ x:PDF_MARGIN, y:W.y-18, width:totalW, height:19, color: rgb(0.9,0.94,0.98) });
+      }
+      let x = PDF_MARGIN;
+      cells.forEach((c, idx) => {
+        W.page.drawText(truncPdf(c, Math.max(6, Math.floor(widths[idx] / (size * 0.52)))), { x:x+5, y:W.y-13, size, font:f, color });
+        x += widths[idx];
+      });
+      W.page.drawLine({ start:{x:PDF_MARGIN,y:W.y-19}, end:{x:PDF_MARGIN+totalW,y:W.y-19}, thickness:0.5, color:rgb(0.78,0.82,0.88) });
+      W.y -= 22;
+    },
+    barChart(items, opts) {
+      opts = opts || {};
+      const height = opts.height || 110;
+      const labelW = 110;
+      W.ensure(height + 30);
+      const maxV = Math.max(1, ...items.map(i => i.value));
+      const barMaxW = W.maxW - labelW - 60;
+      items.forEach((it, idx) => {
+        const y = W.y - 14 - idx * 18;
+        if (y < PDF_MARGIN + 10) return;
+        W.page.drawText(truncPdf(it.label, 22), { x:PDF_MARGIN, y:y-1, size:8.5, font:font, color:rgb(0.2,0.24,0.32) });
+        const w = Math.max(1, (it.value / maxV) * barMaxW);
+        W.page.drawRectangle({ x:PDF_MARGIN+labelW, y:y-3, width:w, height:10, color: it.color || rgb(0.35,0.62,0.9) });
+        W.page.drawText(sanitizePdf(String(it.display != null ? it.display : it.value)), {
+          x:PDF_MARGIN+labelW+w+6, y:y-2, size:8, font:font, color:rgb(0.35,0.4,0.48)
+        });
+      });
+      W.y -= (items.length * 18) + 16;
+    },
+    gap(n) { W.y -= n; },
+    rule() {
+      W.ensure(10);
+      W.page.drawLine({ start:{x:PDF_MARGIN,y:W.y-4}, end:{x:PDF_PAGE_W-PDF_MARGIN,y:W.y-4}, thickness:0.6, color:rgb(0.8,0.84,0.9) });
+      W.y -= 12;
+    },
+    footerNote(str) {
+      W.ensure(20);
+      W.page.drawText(sanitizePdf(str), { x:PDF_MARGIN, y:PDF_MARGIN-14, size:8, font:font, color:rgb(0.55,0.58,0.64) });
+    }
+  };
+  return W;
+}
+
+function downloadBytes(bytes, name) {
+  const blob = new Blob([bytes], { type: 'application/pdf' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1200);
+}
+
+/* =========================================================
+   25. PDF — FULL ANALYSIS (multi-page)
+   ========================================================= */
+async function generateFullAnalysisPDF(rec) {
+  try {
+    const { PDFDocument, StandardFonts, rgb } = PDFLib;
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const W = createWriter(doc, font, bold, rgb);
+    const A = analyzeRecord(rec);
+    const blue = rgb(PDF_BLUE[0], PDF_BLUE[1], PDF_BLUE[2]);
+
+    /* ---------- PAGE 1 : SUMMARY ---------- */
+    W.headerBand('NEXORA - Full Performance Analysis', sanitizePdf(rec.name || rec.examName));
+    W.line('Candidate:  ' + rec.candidateName, { size:11.5, bold:true });
+    W.line('Exam:  ' + (rec.examName || '-'), { size:10, color:rgb(0.28,0.32,0.4) });
+    W.line('Attempted On:  ' + new Date(rec.date).toLocaleString(), { size:10, color:rgb(0.28,0.32,0.4) });
+    W.line('Duration:  ' + formatClock(rec.duration) + '   |   Time Used:  ' + formatClock(A.totalTime), { size:10, color:rgb(0.28,0.32,0.4) });
+    W.line('Report ID:  NX-' + String(rec.id).slice(-8), { size:9, color:rgb(0.45,0.5,0.58) });
+    W.gap(12);
+
+    W.ensure(90);
+    W.page.drawRectangle({ x:PDF_MARGIN, y:W.y-70, width:W.maxW, height:72, color: rgb(0.94,0.97,1) });
+    W.page.drawRectangle({ x:PDF_MARGIN, y:W.y-70, width:5, height:72, color: rgb(PDF_YELLOW[0],PDF_YELLOW[1],PDF_YELLOW[2]) });
+    W.page.drawText('TOTAL SCORE', { x:PDF_MARGIN+18, y:W.y-26, size:9.5, font:bold, color:rgb(0.35,0.42,0.55) });
+    W.page.drawText(sanitizePdf(String(A.score)), { x:PDF_MARGIN+18, y:W.y-58, size:30, font:bold, color:blue });
+    W.page.drawText(sanitizePdf('out of ' + A.maxScore), { x:PDF_MARGIN+112, y:W.y-54, size:10.5, font:font, color:rgb(0.35,0.42,0.55) });
+    W.page.drawText('ACCURACY', { x:PDF_MARGIN+240, y:W.y-26, size:9.5, font:bold, color:rgb(0.35,0.42,0.55) });
+    W.page.drawText(sanitizePdf(A.accuracy.toFixed(1) + '%'), { x:PDF_MARGIN+240, y:W.y-58, size:30, font:bold, color:rgb(0.05,0.45,0.35) });
+    W.page.drawText('ATTEMPTED', { x:PDF_MARGIN+380, y:W.y-26, size:9.5, font:bold, color:rgb(0.35,0.42,0.55) });
+    W.page.drawText(sanitizePdf(String(A.attempted)), { x:PDF_MARGIN+380, y:W.y-58, size:30, font:bold, color:rgb(0.45,0.2,0.6) });
+    W.y -= 88;
+
+    W.gap(6);
+    W.sectionTitle('Attempt Summary');
+    W.line(`Total Questions: ${A.total}    Attempted: ${A.attempted}    Correct: ${A.correct}    Incorrect: ${A.wrong}    Unattempted: ${A.unattempted}`, { size:10.5, color:rgb(0.2,0.24,0.32) });
+    W.line(`Average time per question: ${fmtDur(A.avgTime)}    Answer changes: ${A.changes.total} across ${A.changes.questionsChanged} question(s)`, { size:10.5, color:rgb(0.2,0.24,0.32) });
+    W.gap(12);
+
+    W.sectionTitle('Subject-wise Performance');
+    const sw = [150, 55, 60, 60, 65, 60, 55];
+    W.tableRow(['Subject','Total','Correct','Wrong','Skipped','Time','Score'], sw, { bold:true, header:true, size:9 });
+    A.subjects.forEach(s => {
+      W.tableRow([s.name, String(s.total), String(s.correct), String(s.wrong), String(s.unattempted), fmtDur(s.time), String(s.score)], sw, { size:9 });
+    });
+    W.gap(12);
+
+    /* ---------- PAGE 2 : CONCEPTS + PRIORITY ---------- */
+    W.newPage();
+    W.page.drawRectangle({ x:0, y:PDF_PAGE_H-34, width:PDF_PAGE_W, height:34, color: rgb(PDF_BLUE[0],PDF_BLUE[1],PDF_BLUE[2]) });
+    W.page.drawText('NEXORA - Full Performance Analysis  (continued)', { x:PDF_MARGIN, y:PDF_PAGE_H-23, size:9.5, font:bold, color:rgb(1,1,1) });
+    W.y = PDF_PAGE_H - 56;
+
+    W.sectionTitle('Concept-wise Breakdown');
+    const cw = [170, 50, 55, 55, 60, 55, 60];
+    W.tableRow(['Concept','Total','Correct','Wrong','Skipped','Avg Time','Accuracy'], cw, { bold:true, header:true, size:9 });
+    if (!A.topics.length) W.tableRow(['No topics tagged','-','-','-','-','-','-'], cw, { size:9 });
+    A.topics.slice(0, 24).forEach(t => {
+      const pct = t.total ? Math.round((t.correct / t.total) * 100) : 0;
+      W.tableRow([t.topic, String(t.total), String(t.correct), String(t.wrong), String(t.unattempted), fmtDur(t.total ? t.time/t.total : 0), pct + '%'], cw, { size:9 });
+    });
+    W.gap(14);
+
+    W.sectionTitle('Priority Fix List');
+    if (!A.priority.length) {
+      W.para('No weak concepts detected. Excellent work.', { size:10, color:rgb(0.05,0.45,0.35) });
+    } else {
+      A.priority.forEach((t, i) => {
+        W.para(`${i+1}.  ${t.topic}  -  ${t.total} Q, ${t.wrong} wrong, ${t.unattempted} skipped, avg ${fmtDur(t.avgTime)}/Q`,
+          { size:10, indent:4, color: rgb(0.55,0.1,0.1) });
+      });
+    }
+    W.gap(12);
+
+    W.sectionTitle('Mistake Pattern Detection');
+    if (!A.patterns.length) {
+      W.para('No mistake patterns detected. Clean attempt.', { size:10, color:rgb(0.05,0.45,0.35) });
+    } else {
+      A.patterns.forEach(p => {
+        W.para('* ' + p.title, { size:10.5, bold:true, color:rgb(0.6,0.42,0.05) });
+        W.para('   ' + p.text.replace(/<[^>]+>/g, ''), { size:9.5, color:rgb(0.2,0.24,0.32) });
+        W.gap(4);
+      });
+    }
+    W.gap(10);
+
+    W.sectionTitle('Recommendations');
+    A.recs.forEach((r, i) => {
+      W.para(`${i+1}.  ` + r.replace(/<[^>]+>/g, ''), { size:9.5, color:rgb(0.1,0.25,0.45) });
+    });
+
+    /* ---------- PAGE 3 : TIME DISTRIBUTION ---------- */
+    W.newPage();
+    W.page.drawRectangle({ x:0, y:PDF_PAGE_H-34, width:PDF_PAGE_W, height:34, color: rgb(PDF_BLUE[0],PDF_BLUE[1],PDF_BLUE[2]) });
+    W.page.drawText('NEXORA - Time Analysis', { x:PDF_MARGIN, y:PDF_PAGE_H-23, size:9.5, font:bold, color:rgb(1,1,1) });
+    W.y = PDF_PAGE_H - 56;
+
+    W.sectionTitle('Pace Bands');
+    const bw2 = [170, 70, 70, 70, 70, 70];
+    W.tableRow(['Pace Band','Questions','Correct','Wrong','Skipped','Accuracy'], bw2, { bold:true, header:true, size:9 });
+    A.buckets.forEach(b => {
+      W.tableRow([b.label, String(b.count), String(b.correct), String(b.wrong), String(b.unattempted), b.count ? b.accuracy.toFixed(0) + '%' : '-'], bw2, { size:9 });
+    });
+    W.gap(16);
+
+    W.sectionTitle('Per-Question Time (seconds)');
+    const chartItems = A.details.slice(0, 40).map((d, i) => ({
+      label: 'Q' + (i + 1),
+      value: Math.round(d.time),
+      display: Math.round(d.time) + 's',
+      color: d.status === 'correct' ? rgb(0.2,0.75,0.5) : d.status === 'wrong' ? rgb(0.85,0.3,0.3) : rgb(0.6,0.65,0.72)
+    }));
+    W.barChart(chartItems, {});
+    if (A.details.length > 40) W.para('(Showing first 40 questions only. See the question table for the full list.)', { size:8.5, color:rgb(0.5,0.55,0.62) });
+    W.gap(12);
+
+    W.sectionTitle('Half-wise Accuracy');
+    W.para(`First half : ${A.firstHalf.c} correct / ${A.firstHalf.w} wrong  ->  ${A.firstHalf.at ? A.firstHalf.accuracy.toFixed(1) : '0'}% accuracy`, { size:10 });
+    W.para(`Second half: ${A.secondHalf.c} correct / ${A.secondHalf.w} wrong  ->  ${A.secondHalf.at ? A.secondHalf.accuracy.toFixed(1) : '0'}% accuracy`, { size:10 });
+    W.gap(10);
+
+    W.sectionTitle('Answer Change Summary');
+    W.para(`Total changes: ${A.changes.total} across ${A.changes.questionsChanged} question(s)`, { size:10 });
+    W.para(`Correct -> Wrong: ${A.changes.c2w}     Wrong -> Correct: ${A.changes.w2c}     Correct -> Correct: ${A.changes.c2c}     Wrong -> Wrong: ${A.changes.w2w}     Cleared: ${A.changes.toUnans}`, { size:9.5 });
+
+    /* ---------- PAGE 4+ : QUESTION TABLE ---------- */
+    W.newPage();
+    W.page.drawRectangle({ x:0, y:PDF_PAGE_H-34, width:PDF_PAGE_W, height:34, color: rgb(PDF_BLUE[0],PDF_BLUE[1],PDF_BLUE[2]) });
+    W.page.drawText('NEXORA - Question-by-Question Record', { x:PDF_MARGIN, y:PDF_PAGE_H-23, size:9.5, font:bold, color:rgb(1,1,1) });
+    W.y = PDF_PAGE_H - 56;
+
+    const qw = [30, 130, 150, 55, 60, 60, 60];
+    W.tableRow(['#','Subject','Concept','Time','Status','Your Ans','Correct'], qw, { bold:true, header:true, size:8.5 });
+    A.details.forEach(d => {
+      if (W.y < PDF_MARGIN + 40) {
+        W.newPage();
+        W.page.drawRectangle({ x:0, y:PDF_PAGE_H-34, width:PDF_PAGE_W, height:34, color: rgb(PDF_BLUE[0],PDF_BLUE[1],PDF_BLUE[2]) });
+        W.page.drawText('NEXORA - Question-by-Question Record (continued)', { x:PDF_MARGIN, y:PDF_PAGE_H-23, size:9.5, font:bold, color:rgb(1,1,1) });
+        W.y = PDF_PAGE_H - 56;
+        W.tableRow(['#','Subject','Concept','Time','Status','Your Ans','Correct'], qw, { bold:true, header:true, size:8.5 });
+      }
+      W.tableRow([
+        String(d.i + 1),
+        d.subject,
+        d.topics.join(', '),
+        fmtDur(d.time),
+        d.status === 'correct' ? 'Correct' : d.status === 'wrong' ? 'Wrong' : 'Skipped',
+        d.ua === null ? '-' : String(d.ua),
+        String(d.correctAnswer || '-')
+      ], qw, { size:8.5 });
+    });
+
+    W.gap(18);
+    W.rule();
+    W.footerNote('This is a computer generated report by NEXORA. 100% offline analysis - no data left your browser.');
+
+    const bytes = await doc.save();
+    downloadBytes(bytes, 'NEXORA_Full_Analysis_' + String(rec.name || 'paper').replace(/[^a-z0-9]+/gi, '_').slice(0, 24) + '.pdf');
+    toast('Full analysis PDF downloaded', 'ok');
+  } catch (err) {
+    console.error(err);
+    toast('PDF generation failed: ' + err.message, 'err');
+  }
+}
+
+/* =========================================================
+   26. PDF — SCORECARD (one page)
+   ========================================================= */
+async function generateScorecardPDF(rec) {
+  try {
+    rec = rec || state.activeRecord;
+    if (!rec) { toast('No results', 'err'); return; }
+    const { PDFDocument, StandardFonts, rgb } = PDFLib;
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const W = createWriter(doc, font, bold, rgb);
+    const A = analyzeRecord(rec);
+
+    W.headerBand('NEXORA - Official Scorecard', sanitizePdf(rec.name || rec.examName));
+    W.line('Candidate Name:  ' + rec.candidateName, { size:12, bold:true });
+    W.line('Date of Attempt:  ' + new Date(rec.date).toLocaleString(), { size:10.5, color:rgb(0.28,0.32,0.4) });
+    W.line('Report ID:  NX-' + String(rec.id).slice(-8).toUpperCase(), { size:10.5, color:rgb(0.28,0.32,0.4) });
+    W.gap(12); W.rule(); W.gap(8);
+
+    W.ensure(80);
+    W.page.drawRectangle({ x:PDF_MARGIN, y:W.y-66, width:W.maxW, height:68, color: rgb(0.94,0.97,1) });
+    W.page.drawRectangle({ x:PDF_MARGIN, y:W.y-66, width:5, height:68, color: rgb(PDF_YELLOW[0],PDF_YELLOW[1],PDF_YELLOW[2]) });
+    W.page.drawText('TOTAL SCORE', { x:PDF_MARGIN+18, y:W.y-24, size:10, font:bold, color:rgb(0.35,0.42,0.55) });
+    W.page.drawText(sanitizePdf(String(A.score)), { x:PDF_MARGIN+18, y:W.y-54, size:30, font:bold, color:rgb(PDF_BLUE[0],PDF_BLUE[1],PDF_BLUE[2]) });
+    W.page.drawText(sanitizePdf('out of ' + A.maxScore), { x:PDF_MARGIN+112, y:W.y-50, size:11, font:font, color:rgb(0.35,0.42,0.55) });
+    W.page.drawText('ACCURACY', { x:PDF_MARGIN+260, y:W.y-24, size:10, font:bold, color:rgb(0.35,0.42,0.55) });
+    W.page.drawText(sanitizePdf(A.accuracy.toFixed(1) + '%'), { x:PDF_MARGIN+260, y:W.y-54, size:30, font:bold, color:rgb(0.05,0.45,0.35) });
+    W.y -= 84;
+
+    W.gap(8);
+    W.sectionTitle('Attempt Summary');
+    W.line(`Total: ${A.total}    Attempted: ${A.attempted}    Correct: ${A.correct}    Incorrect: ${A.wrong}    Unattempted: ${A.unattempted}`, { size:10.5, color:rgb(0.2,0.24,0.32) });
+    W.gap(10);
+
+    W.sectionTitle('Subject-wise Performance');
+    const sw = [160, 60, 65, 65, 70, 65];
+    W.tableRow(['Subject','Total','Correct','Wrong','Skipped','Score'], sw, { bold:true, header:true, size:9.5 });
+    A.subjects.forEach(s => {
+      W.tableRow([s.name, String(s.total), String(s.correct), String(s.wrong), String(s.unattempted), String(s.score)], sw, { size:9.5 });
+    });
+    W.gap(16);
+
+    W.sectionTitle('Weak Concepts');
+    const weak = A.topics.filter(t => t.wrong > 0).sort((a,b) => b.wrong - a.wrong);
+    if (!weak.length) W.para('No weak concepts detected.', { size:10.5, color:rgb(0.05,0.45,0.35) });
+    else weak.slice(0, 10).forEach((t, i) => {
+      W.para(`${i+1}.  ${t.topic}   -   missed ${t.wrong} of ${t.total} question(s)`, { size:10.5, indent:6, color:rgb(0.35,0.1,0.1) });
+    });
+
+    W.gap(20); W.rule(); W.gap(6);
+    const plog = rec.proctorLog || [];
+    W.line('Proctoring Log', { size:11, bold:true, color:rgb(0.3,0.34,0.42) });
+    W.line(`Tab switches: ${plog.filter(l=>l.type==='tab_switch').length}   Window blurs: ${plog.filter(l=>l.type==='window_blur').length}   Fullscreen exits: ${plog.filter(l=>l.type==='fullscreen_exit').length}`, { size:10, color:rgb(0.35,0.38,0.45) });
+    W.gap(20);
+    W.footerNote('This is a computer generated report by NEXORA.');
+
+    const bytes = await doc.save();
+    downloadBytes(bytes, 'NEXORA_Scorecard.pdf');
+    toast('Scorecard downloaded', 'ok');
+  } catch (err) {
+    console.error(err);
+    toast('Scorecard generation failed', 'err');
+  }
+}
+
+/* =========================================================
+   27. A11Y + QUICK START
+   ========================================================= */
+let qFontScale = 1;
+function applyQFontScale() {
+  document.documentElement.style.setProperty('--qscale', qFontScale);
+}
+$('#a11yFontInc').addEventListener('click', () => {
+  qFontScale = Math.min(1.5, qFontScale + 0.1); applyQFontScale();
+});
+$('#a11yFontDec').addEventListener('click', () => {
+  qFontScale = Math.max(0.8, qFontScale - 0.1); applyQFontScale();
+});
+$('#a11yHelp').addEventListener('click', () => {
+  openModal('Keyboard Shortcuts', `
+    <div class="kv-list">
+      <div class="kv"><span>Next / Previous question</span><b>Click footer buttons</b></div>
+      <div class="kv"><span>Jump to question</span><b>Palette on the right</b></div>
+      <div class="kv"><span>Mark for review</span><b>Mark for Review button</b></div>
+      <div class="kv"><span>Numerical answer</span><b>On-screen keypad</b></div>
+      <div class="kv"><span>Zoom an image</span><b>Click the image</b></div>
+      <div class="kv"><span>Close lightbox</span><b>Esc</b></div>
+      <div class="kv"><span>F11 / Ctrl+W</span><b>Disabled during exam</b></div>
+    </div>
+    <div class="btn-row" style="justify-content:center;">
+      <button class="solid-btn" id="helpClose" type="button">Got it</button>
+    </div>
+  `);
+  $('#helpClose').addEventListener('click', closeModal);
+});
+
+$('#btnQuickStart').addEventListener('click', () => {
+  loadBank(SAMPLE_BANK);
+  toast('Demo bank loaded', 'ok');
+  openNameModal();
+});
+
+/* =========================================================
+   28. INIT
+   ========================================================= */
+(function init() {
+  applyQFontScale();
+  loadBank(SAMPLE_BANK);
+  renderPapers();
+  showView('dashboard');
+})();
+
+/* =========================================================
+   29. COMMAND CENTRE: DASHBOARD ORGANIZATION + DATA SAFETY
+   ========================================================= */
+function nxRefreshOverview(){
+  const papers=loadPapers();
+  const stats=papers.map(p=>p.stats||quickStats(p));
+  const best=stats.length?stats.reduce((a,b)=>b.score>a.score?b:a,stats[0]):null;
+  const avg=stats.length?stats.reduce((n,x)=>n+(Number(x.accuracy)||0),0)/stats.length:0;
+  const put=(id,val)=>{const el=document.getElementById(id);if(el)el.textContent=val;};
+  put('nxAttempts',papers.length);
+  put('nxBestScore',best?`${best.score}/${best.maxScore}`:'—');
+  put('nxBestMeta',best?`${best.accuracy.toFixed(1)}% accuracy · best attempt`:'Your highest recorded score');
+  put('nxAvgAccuracy',`${avg.toFixed(1)}%`);
+  put('nxBankCount',state.questions.length);
+  put('nxPaperCount',`${papers.length} saved`);
+  if(!papers.length){
+    put('nxFocusTitle',state.questions.length?'Your question bank is ready':'Build your test routine');
+    put('nxFocusText',state.questions.length?'A question bank is loaded. Set your name and begin a mock test.':'Load a question bank or start with the built-in demo paper.');
+  }else{
+    put('nxFocusTitle','Keep your progress moving');
+    put('nxFocusText',`You have completed ${papers.length} test${papers.length===1?'':'s'}. Review your latest attempt or launch another mock.`);
+  }
+  const action=document.getElementById('nxFocusAction');
+  if(action) action.innerHTML=state.questions.length?'<i class="fa-solid fa-play"></i> Start a test':'<i class="fa-solid fa-bolt"></i> Load demo test';
+}
+function nxBackup(){
+  const payload={app:'NEXORA',version:2,exportedAt:new Date().toISOString(),papers:loadPapers(),links:(typeof readLinks==='function'?readLinks():[]),candidateName:localStorage.getItem('nexora_candidate_name')||''};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');
+  a.href=url;a.download=`nexora-backup-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  toast('Backup exported','ok');
+}
+function nxRestore(file){
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const data=JSON.parse(reader.result);
+      if(!data||data.app!=='NEXORA'||!Array.isArray(data.papers))throw new Error('Invalid backup');
+      const current=loadPapers(),incoming=data.papers;
+      const merged=new Map();
+      [...current,...incoming].forEach(p=>{if(p&&p.id!=null)merged.set(String(p.id),p);});
+      persistRaw([...merged.values()].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0)).slice(0,60));
+      if(Array.isArray(data.links)&&typeof writeLinks==='function')writeLinks(data.links);
+      if(data.candidateName)localStorage.setItem('nexora_candidate_name',String(data.candidateName).slice(0,50));
+      renderPapers();nxRefreshOverview();toast(`Restored ${incoming.length} attempt(s)`,'ok');
+    }catch(e){toast('Could not restore: invalid NEXORA backup','err');}
+  };
+  reader.readAsText(file);
+}
+function nxInitCommandCentre(){
+  nxRefreshOverview();
+  const grid=document.getElementById('nxToolGrid');
+  if(grid){
+    grid.querySelectorAll('.gcard').forEach((card,i)=>{
+      card.dataset.searchText=(card.innerText||'').toLowerCase();
+      card.dataset.group=i<3?'core':i<5?'resources':'insights';
+    });
+    const search=document.getElementById('nxToolSearch');
+    search?.addEventListener('input',()=>{
+      const q=search.value.trim().toLowerCase();let shown=0;
+      grid.querySelectorAll('.gcard').forEach(card=>{const ok=!q||card.dataset.searchText.includes(q);card.hidden=!ok;if(ok)shown++;});
+      putText('nxToolCount',`${shown} tool${shown===1?'':'s'}`);
+      let empty=grid.querySelector('.nx-tool-empty');
+      if(!shown&&!empty){empty=document.createElement('div');empty.className='nx-tool-empty';empty.textContent='No matching tools. Try another search.';grid.appendChild(empty);}
+      if(shown&&empty)empty.remove();
+    });
+  }
+  document.querySelectorAll('.nx-nav-item[data-jump]').forEach(btn=>btn.addEventListener('click',()=>{
+    document.getElementById(btn.dataset.jump)?.scrollIntoView({behavior:'smooth',block:'start'});
+    document.querySelectorAll('.nx-nav-item').forEach(x=>x.classList.toggle('active',x===btn));
+  }));
+  document.querySelectorAll('.nx-nav-item[data-action="backup"]').forEach(b=>b.addEventListener('click',nxBackup));
+  document.querySelectorAll('.nx-nav-item[data-action="restore"]').forEach(b=>b.addEventListener('click',nxChooseRestore));
+  document.getElementById('nxExportBackup')?.addEventListener('click',nxBackup);
+  document.getElementById('nxFocusAction')?.addEventListener('click',()=>{
+    if(state.questions.length)openNameModal();else{$('#btnQuickStart').click();}
+  });
+  document.getElementById('nxPaperSearch')?.addEventListener('input',e=>{
+    const q=e.target.value.trim().toLowerCase();
+    document.querySelectorAll('#papersGrid .paper-card').forEach(card=>card.hidden=!card.innerText.toLowerCase().includes(q));
+  });
+  nxRefreshOverview();
+}
+function putText(id,value){const e=document.getElementById(id);if(e)e.textContent=value;}
+function nxChooseRestore(){
+  let input=document.getElementById('nxRestoreInput');
+  if(!input){input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.id='nxRestoreInput';input.hidden=true;document.body.appendChild(input);input.addEventListener('change',()=>{nxRestore(input.files[0]);input.value='';});}
+  input.click();
+}
+const nxOriginalRenderPapers=renderPapers;
+renderPapers=function(){nxOriginalRenderPapers();if(typeof nxRefreshOverview==='function')nxRefreshOverview();};
+const nxOriginalUpdateBankPill=updateBankPill;
+updateBankPill=function(){nxOriginalUpdateBankPill();if(typeof nxRefreshOverview==='function')nxRefreshOverview();};
+nxInitCommandCentre();
+
+</script>
+</body>
+</html>
